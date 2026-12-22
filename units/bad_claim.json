@@ -1,0 +1,26 @@
+{
+ "unit": "bad_claim",
+ "meaning": {
+  "intent": "（反例演示单元）假装 n+0 = n+1 成立，检验 attack 与内核拒绝是否被如实记录",
+  "alternatives": [],
+  "rejected": "不得为通过而改阈值或换样本",
+  "reviewer": null,
+  "review_date": null
+ },
+ "statement": {
+  "forall": "n",
+  "lhs": {"op": "add", "args": [{"var": "n"}, {"lit": 0}]},
+  "rhs": {"op": "add", "args": [{"var": "n"}, {"lit": 1}]}
+ },
+ "proofs": {
+  "term": {
+   "kind": "induction-on", "var": "n",
+   "base": {"kind": "refl"},
+   "step": {"kind": "cong", "f": "suc", "sub": {"kind": "rec"}}
+  },
+  "tactic": {
+   "kind": "script",
+   "steps": ["intro n", "induction n", "case zero => rfl", "case suc k ih => exact congrArg Nat.succ ih"]
+  }
+ }
+}

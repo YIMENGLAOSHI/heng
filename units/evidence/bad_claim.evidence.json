@@ -1,0 +1,35 @@
+{
+ "schema": "heng-evidence/v0",
+ "unit": "bad_claim",
+ "statement_fp": "f1b51ea59f48ab458857f71e34a4ab851e23ad15fce1930d4a83ee0549890b98",
+ "proof_fp_term": "657681ccdf5ff72bdec1f4b1d9b76c3fa60384d3a34864a0c9be132d3dbb34b5",
+ "proof_fp_tactic": "657681ccdf5ff72bdec1f4b1d9b76c3fa60384d3a34864a0c9be132d3dbb34b5",
+ "dual_style_consistent": true,
+ "conflicts": [],
+ "lean": {
+  "file": "bad_claim.lean",
+  "rc": 1,
+  "msg": "D:\\github-music\\heng\\units\\evidence\\bad_claim.lean:4:12: error: Tactic `rfl` failed: The left-hand side\n  0 + 0\nis not definitionally equal to the right-hand side\n  0 + 1\n\ncase zero\n⊢ 0 + 0 = 0 + 1\n",
+  "version": "Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)"
+ },
+ "agda": {
+  "file": "bad_claim.agda",
+  "rc": null,
+  "status": "NOT_VERIFIED",
+  "why": "agda not installed (declared, not silent)"
+ },
+ "attack": {
+  "found": true,
+  "n": 0,
+  "lhs": 0,
+  "rhs": 1,
+  "repro": "python src/heng.py run bad_claim.json"
+ },
+ "status": "REFUTED",
+ "evidence": {
+  "method": "counterexample",
+  "source": "local_self",
+  "ceiling": "machine_checked"
+ },
+ "r4_disclaimer": "flag is a triage request, not a verdict of misconduct"
+}

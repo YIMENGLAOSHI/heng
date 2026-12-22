@@ -1,0 +1,26 @@
+{
+ "unit": "add_zero",
+ "meaning": {
+  "intent": "自然数加法以零为右单位元",
+  "alternatives": ["改用左单位元表述"],
+  "rejected": "本研究使用右单位元，禁止推广到减法",
+  "reviewer": null,
+  "review_date": null
+ },
+ "statement": {
+  "forall": "n",
+  "lhs": {"op": "add", "args": [{"var": "n"}, {"lit": 0}]},
+  "rhs": {"var": "n"}
+ },
+ "proofs": {
+  "term": {
+   "kind": "induction-on", "var": "n",
+   "base": {"kind": "refl"},
+   "step": {"kind": "cong", "f": "suc", "sub": {"kind": "rec"}}
+  },
+  "tactic": {
+   "kind": "script",
+   "steps": ["intro n", "induction n", "case zero => rfl", "case suc k ih => exact congrArg Nat.succ ih"]
+  }
+ }
+}
