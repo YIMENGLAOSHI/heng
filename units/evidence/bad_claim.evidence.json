@@ -14,9 +14,10 @@
  },
  "agda": {
   "file": "bad_claim.agda",
-  "rc": null,
-  "status": "NOT_VERIFIED",
-  "why": "agda not installed (declared, not silent)"
+  "rc": 42,
+  "status": "CHECKED_FAIL",
+  "msg": "Checking bad_claim (D:\\github-music\\heng\\units\\evidence\\bad_claim.agda).\nD:\\github-music\\heng\\units\\evidence\\bad_claim.agda:10.18-22: error: [UnequalTerms]\nThe terms\n  0\nand\n  1\nare not equal at type Nat\nwhen checking that the expression refl has type\nzero + zero �� zero + 1\n",
+  "version": "Agda version 2.9.0"
  },
  "attack": {
   "found": true,
@@ -24,6 +25,56 @@
   "lhs": 0,
   "rhs": 1,
   "repro": "python src/heng.py run bad_claim.json"
+ },
+ "shrink": {
+  "minimal_within_coverage": 0,
+  "coverage": [
+   0,
+   12
+  ],
+  "note": "Nat 片段升序扫描=区间最小；全域最小属阶段二 SMT 核"
+ },
+ "boundary": {
+  "unit": "bad_claim_narrowed",
+  "kind": "NARROW_CANDIDATE",
+  "statement": {
+   "forall": "n",
+   "lhs": {
+    "op": "add",
+    "args": [
+     {
+      "var": "n"
+     },
+     {
+      "lit": 0
+     }
+    ]
+   },
+   "rhs": {
+    "op": "add",
+    "args": [
+     {
+      "var": "n"
+     },
+     {
+      "lit": 1
+     }
+    ]
+   },
+   "guard": {
+    "op": "lt",
+    "args": [
+     {
+      "var": "n"
+     },
+     {
+      "lit": 0
+     }
+    ]
+   }
+  },
+  "proven": false,
+  "note": "候选=原命题减去反例区域；须独立过双端检查才可转正（禁止原地修饰）"
  },
  "status": "REFUTED",
  "evidence": {

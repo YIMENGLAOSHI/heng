@@ -14,9 +14,10 @@
  },
  "agda": {
   "file": "add_zero.agda",
-  "rc": null,
-  "status": "NOT_VERIFIED",
-  "why": "agda not installed (declared, not silent)"
+  "rc": 0,
+  "status": "CHECKED_PASS",
+  "msg": "",
+  "version": "Agda version 2.9.0"
  },
  "attack": {
   "found": false,
@@ -25,7 +26,9 @@
    12
   ]
  },
- "status": "VERIFIED_FORMAL_LOCAL",
+ "shrink": null,
+ "boundary": null,
+ "status": "VERIFIED_DUAL_KERNEL",
  "evidence": {
   "method": "formal_proof",
   "source": "local_self",

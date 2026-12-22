@@ -10,6 +10,11 @@
    "kind": "SOFT",
    "side": "tactic",
    "why": "tactic outside frozen subset: 'case suc k ih => omega'"
+  },
+  {
+   "kind": "HARD",
+   "side": "cross-kernel",
+   "why": "lean rc=0 但 agda rc=42：同一陈述两端判定相左 → 语义冲突单（§6.1）"
   }
  ],
  "lean": {
@@ -20,9 +25,10 @@
  },
  "agda": {
   "file": "unknown_tactic.agda",
-  "rc": null,
-  "status": "NOT_VERIFIED",
-  "why": "agda not installed (declared, not silent)"
+  "rc": 42,
+  "status": "CHECKED_FAIL",
+  "msg": "D:\\github-music\\heng\\units\\evidence\\unknown_tactic.agda:2.23: error: [ParseError]\nin the name unknown_tactic, the part tactic is not valid because it is a keyword\n",
+  "version": "Agda version 2.9.0"
  },
  "attack": {
   "found": false,
@@ -31,9 +37,11 @@
    12
   ]
  },
- "status": "PROVEN_SINGLE_STYLE",
+ "shrink": null,
+ "boundary": null,
+ "status": "KERNEL_DISAGREEMENT",
  "evidence": {
-  "method": "formal_proof",
+  "method": "conflict",
   "source": "local_self",
   "ceiling": "machine_checked"
  },

@@ -1,0 +1,35 @@
+{
+ "unit": "cauchy_const",
+ "meaning": {
+  "intent": "试点一 Cauchy 子集 C1：常值序列收敛（Nat 域、双边截断差、量词骨架）",
+  "alternatives": [
+   "用实数域 Cauchy 完备性（需 mathlib/stdlib，超冻结子集）"
+  ],
+  "rejected": "本试点只声明收敛骨架本身，不声称触及实数构造",
+  "reviewer": null,
+  "review_date": null
+ },
+ "statement": {
+  "forall": "a",
+  "lhs": {
+   "op": "converges",
+   "args": [
+    {
+     "const_seq": true
+    },
+    {
+     "var": "a"
+    }
+   ]
+  },
+  "rhs": {
+   "op": "holds",
+   "args": []
+  },
+  "note": "量化陈述在核心规范化器子集外 -> OUTSIDE_CORE，走双端独立编译核对"
+ },
+ "implementations": {
+  "lean": "\ndef converges (f : Nat -> Nat) (a : Nat) : Prop :=\n  forall e : Nat, Exists (fun N => forall n : Nat, N <= n ->\n    And (Nat.le (f n - a) e) (Nat.le (a - f n) e))\n\ntheorem const_converges (a : Nat) : converges (fun _ => a) a :=\n  fun e => ⟨0, fun _ _ =>\n    ⟨Nat.le_trans (Nat.le_of_eq (Nat.sub_self a)) (Nat.zero_le e),\n     Nat.le_trans (Nat.le_of_eq (Nat.sub_self a)) (Nat.zero_le e)⟩⟩\n",
+  "agda": "module cauchy_const where\n\nopen import Agda.Builtin.Nat using (Nat; zero; suc; _-_)\n\ndata _≤_ : Nat → Nat → Set where\n  z≤n : {n : Nat} → zero ≤ n\n  s≤s : {m n : Nat} → m ≤ n → suc m ≤ suc n\n\nrecord Pair (A B : Set) : Set where\n  constructor _and_\n  field\n    fst : A\n    snd : B\nopen Pair public\n\nrecord Sig {A : Set} (B : A → Set) : Set where\n  constructor pairS\n  field\n    fstS : A\n    sndS : B fstS\nopen Sig public\n\nConverges : (Nat → Nat) → Nat → Set\nConverges f a = (ε : Nat) → Sig λ N → ((n : Nat) → N ≤ n → Pair ((f n - a) ≤ ε) ((a - f n) ≤ ε))\n\nsub-self≤ : (n ε : Nat) → (n - n) ≤ ε\nsub-self≤ zero    ε = z≤n\nsub-self≤ (suc n) ε = sub-self≤ n ε\n\nconst-converges : (a : Nat) → Converges (λ _ → a) a\nconst-converges a ε = pairS zero (λ n _ → sub-self≤ a ε and sub-self≤ a ε)\n"
+ }
+}

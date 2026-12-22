@@ -1,0 +1,41 @@
+{
+ "schema": "heng-evidence/v0",
+ "unit": "cauchy_suc",
+ "statement_fp": "fe16262d8721fffe2f7db1622c02d08b061dbbe4549ea9c5e5b8a6bbc7f649c0",
+ "proof_fp_term": null,
+ "proof_fp_tactic": null,
+ "dual_style_consistent": false,
+ "conflicts": [
+  {
+   "kind": "SOFT",
+   "side": "normalizer",
+   "why": "OUTSIDE_CORE: 陈述含核心外构造，走双端独立编译核对（§4.4），不做文本等价"
+  }
+ ],
+ "lean": {
+  "file": "cauchy_suc.lean",
+  "rc": 0,
+  "msg": "",
+  "version": "Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)"
+ },
+ "agda": {
+  "file": "cauchy_suc.agda",
+  "rc": 0,
+  "status": "CHECKED_PASS",
+  "msg": "",
+  "version": "Agda version 2.9.0"
+ },
+ "attack": {
+  "found": false,
+  "coverage": "n/a-backend-src"
+ },
+ "shrink": null,
+ "boundary": null,
+ "status": "VERIFIED_DUAL_KERNEL",
+ "evidence": {
+  "method": "formal_proof",
+  "source": "local_self",
+  "ceiling": "machine_checked"
+ },
+ "r4_disclaimer": "flag is a triage request, not a verdict of misconduct"
+}

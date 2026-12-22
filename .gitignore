@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
+# Agda compiled interface + compile-history artifacts (reproducible, not evidence)
+*.agdai
+.agda-compile-history.txt
 

@@ -1,0 +1,51 @@
+{
+ "unit": "cauchy_suc",
+ "meaning": {
+  "intent": "试点一 Cauchy 子集 C2：收敛序列逐点加 suc 后收敛到 suc 极限",
+  "alternatives": [
+   "收敛序列之和（需三角不等式，Lean core 无现成引理，留阶段二）"
+  ],
+  "rejected": "不声称覆盖算术兼容性全部性质",
+  "reviewer": null,
+  "review_date": null
+ },
+ "statement": {
+  "forall": "f,a",
+  "lhs": {
+   "op": "converges",
+   "args": [
+    {
+     "suc_comp": {
+      "var": "f"
+     }
+    },
+    {
+     "suc": {
+      "var": "a"
+     }
+    }
+   ]
+  },
+  "rhs": {
+   "op": "from",
+   "args": [
+    {
+     "op": "converges",
+     "args": [
+      {
+       "var": "f"
+      },
+      {
+       "var": "a"
+      }
+     ]
+    }
+   ]
+  },
+  "note": "同 OUTSIDE_CORE 处理"
+ },
+ "implementations": {
+  "lean": "\ndef converges (f : Nat -> Nat) (a : Nat) : Prop :=\n  forall e : Nat, Exists (fun N => forall n : Nat, N <= n ->\n    And (Nat.le (f n - a) e) (Nat.le (a - f n) e))\n\ntheorem suc_converges {f : Nat -> Nat} {a : Nat} (h : converges f a) :\n    converges (fun n => Nat.succ (f n)) (Nat.succ a) :=\n  fun e => match h e with\n  | ⟨N, gN⟩ => ⟨N, fun m hm =>\n      match gN m hm with\n      | ⟨p1, p2⟩ =>\n          ⟨Nat.le_trans (Nat.le_of_eq (Nat.succ_sub_succ (f m) a)) p1,\n           Nat.le_trans (Nat.le_of_eq (Nat.succ_sub_succ a (f m))) p2⟩⟩\n",
+  "agda": "module cauchy_suc where\n\nopen import Agda.Builtin.Nat using (Nat; zero; suc; _-_)\n\ndata _≤_ : Nat → Nat → Set where\n  z≤n : {n : Nat} → zero ≤ n\n  s≤s : {m n : Nat} → m ≤ n → suc m ≤ suc n\n\nrecord Pair (A B : Set) : Set where\n  constructor _and_\n  field\n    fst : A\n    snd : B\nopen Pair public\n\nrecord Sig {A : Set} (B : A → Set) : Set where\n  constructor pairS\n  field\n    fstS : A\n    sndS : B fstS\nopen Sig public\n\nConverges : (Nat → Nat) → Nat → Set\nConverges f a = (ε : Nat) → Sig λ N → ((n : Nat) → N ≤ n → Pair ((f n - a) ≤ ε) ((a - f n) ≤ ε))\n\nsuc-converges : {f : Nat → Nat} {a : Nat} → Converges f a → Converges (λ n → suc (f n)) (suc a)\nsuc-converges {f} {a} h ε with h ε\n... | pairS N gN = pairS N (λ m hm → gN m hm)\n"
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "schema": "heng-evidence/v0",
+ "unit": "unknown_tac",
+ "statement_fp": "606e3b8aeaa624473b4f1198376ba6380eb781f697be6a72dea11dbb65fca1c2",
+ "proof_fp_term": "bd46a349a081d84479e2ca45d591560f9ff7f6f4bc8b5cf414a48e68de91e002",
+ "proof_fp_tactic": null,
+ "dual_style_consistent": false,
+ "conflicts": [
+  {
+   "kind": "SOFT",
+   "side": "tactic",
+   "why": "tactic outside frozen subset: 'case suc k ih => omega'"
+  }
+ ],
+ "lean": {
+  "file": "unknown_tac.lean",
+  "rc": 0,
+  "msg": "",
+  "version": "Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)"
+ },
+ "agda": {
+  "file": "unknown_tac.agda",
+  "rc": 0,
+  "status": "CHECKED_PASS",
+  "msg": "",
+  "version": "Agda version 2.9.0"
+ },
+ "attack": {
+  "found": false,
+  "coverage": [
+   0,
+   12
+  ]
+ },
+ "shrink": null,
+ "boundary": null,
+ "status": "ACCEPTED_BOTH_KERNELS",
+ "evidence": {
+  "method": "formal_proof",
+  "source": "local_self",
+  "ceiling": "machine_checked"
+ },
+ "r4_disclaimer": "flag is a triage request, not a verdict of misconduct"
+}
