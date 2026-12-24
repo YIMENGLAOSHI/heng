@@ -98,8 +98,12 @@ python src/smt.py selftest     # 13/13 PASS
 ### 仍未闭合
 
 `heng-evidence.schema.json` 的 `additionalProperties` 缺省为**宽松**，
-因此 `attack_global` 目前**通过校验但完全不受约束**。已在 evidence-schema 侧登记
-（见该仓 PR），补齐 enum 与正/负自测判例，否则这个字段等于没门。
+所以 `attack_global` 一度**通过校验却完全不受约束**。已在 evidence-schema **PR #70**
+补上真约束：结构层 `if/then` 要求 CE 声称必带见证，语义层 **R6** 禁止
+"三通道不一致还称全域无反例"、"旧核有反例而全域核称无"、"片段外记 agree=true"、
+"z3 缺席不留原因"。selftest 判例 9 → 17（4 正 13 负），并做了**变异测试**
+（删 R6 或删 if/then，selftest 必须挂）证明这两层都是承重的。
+本仓 5 份证据文件对新 schema 实测 5/5 PASS。
 
 ## 价值判据（§11）
 
