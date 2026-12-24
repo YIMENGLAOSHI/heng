@@ -1,37 +1,66 @@
-# heng — 「衡」研究编译器（v0.1 实现起点）
+# heng — 「衡」研究编译器（阶段一完成 + 阶段二A 落地）
 
 设计权威文本：`YIMENGLAOSHI/evidence-schema` → **docs/45-heng-language-v0.1.md**（含评审注记）。
-本仓是其**阶段一第一块地基**的可运行实现，不是完整语言。
+本仓是其可运行实现，**仍不是完整语言**。
 
-## 现在能跑什么（阶段一受限核心）
+## 现在能跑什么
 
 ```bash
-python src/heng.py selftest
-python src/heng.py run units/add_zero.json units/bad_claim.json units/unknown_tactic.json
+python src/heng.py selftest          # 11/11 PASS
+python src/blind.py selftest         # 10/10 PASS
+python src/heng.py run units/add_zero.json units/bad_claim.json units/unknown_tac.json
 ```
 
-| 单元 | 演示 | 实测状态 |
-|---|---|---|
-| `add_zero` | 双风格（战术/证明项）规范化为同一核心证明 → 指纹一致 → Lean 真实编译通过 | `VERIFIED_FORMAL_LOCAL`（dual=True, lean rc=0） |
-| `bad_claim` | 假命题 n+0=n+1：attack 找到最小反例 n=0，Lean 内核拒绝（rc=1 如实记录） | `REFUTED`（带复现信息） |
-| `unknown_tactic` | 冻结子集外的 `omega`：显式拒绝 → SOFT 冲突单，**不静默通过** | `PROVEN_SINGLE_STYLE`（dual=False） |
+后端为**真实内核**：Lean 4.37.1（纯 core，无 mathlib）+ **Agda 2.9.0**（已装，真类型检查）。
 
-自检 7/7。证据记录（`units/evidence/*.evidence.json`）含：语句/证明指纹、两风格一致性、
-Lean 版本+退出码、Agda 状态、attack 覆盖范围、两维证据（方法×来源）、天花板
-`machine_checked`、R4 逐字常量。
+## 五个单元的实测状态
+
+| 单元 | status | dual_style | lean | agda | attack |
+|---|---|---|---|---|---|
+| `add_zero` | `VERIFIED_DUAL_KERNEL` | **True** | rc=0 | CHECKED_PASS | 未找到，覆盖 [0,12] |
+| `bad_claim` | `REFUTED` | True | rc=1 | CHECKED_FAIL rc=42 | **反例 n=0**（0≠1） |
+| `unknown_tac` | `ACCEPTED_BOTH_KERNELS` | False | rc=0 | CHECKED_PASS | 未找到，覆盖 [0,12] |
+| `cauchy_const` | `VERIFIED_DUAL_KERNEL` | False | rc=0 | CHECKED_PASS | `n/a-backend-src` |
+| `cauchy_suc` | `VERIFIED_DUAL_KERNEL` | False | rc=0 | CHECKED_PASS | `n/a-backend-src` |
+
+字段语义（易误读，写清）：
+
+- **`dual_style`** = 战术风格与证明项风格经规范化后**指纹是否一致**，与"双内核"无关。
+- **`VERIFIED_DUAL_KERNEL`** 的成立条件是 *两端内核 rc=0* 且（*风格指纹一致* 或 *该单元自带后端源码 `impl`*）。
+  Cauchy 两项是 `impl` 试点，故 `dual_style=False` 仍为双内核通过——**不是矛盾，是走了 `impl` 分支**。
+- **`ACCEPTED_BOTH_KERNELS`** = 两端都接受但风格未收敛且无 `impl`（`unknown_tac` 即此）。
+- `bad_claim` 的 `agda rc=42`、`lean rc=1` 是**如实记录的拒绝**，不是工具故障。
 
 ## 与 §4 架构的对应与缺口（诚实清单）
 
 | 架构件 | 状态 |
 |---|---|
-| 研究单元格式 | ✅ `research-unit/v0`（JSON 形状先行；表面语法冻结前不造解析器——§10-R2 风险条目的自我约束） |
+| 研究单元格式 | ✅ `research-unit/v0`（JSON 形状先行；表面语法冻结前不造解析器——§10-R2 的自我约束） |
 | 规范化器+指纹 | ✅ 受限核心（Nat/add/induction/cong/refl） |
-| Lean 后端 | ✅ 真实编译（本机 Lean 4.37.1，纯 core，无 mathlib） |
-| Agda 后端 | ⚠️ 文件生成 ✅，类型检查 **NOT_VERIFIED**（本机未装 Agda——缺席即声明） |
-| attack/shrink/boundary | attack ✅（受限求值器）；shrink/boundary 未实现（阶段二） |
-| 盲登记/语义锚定强制 | 未实现（阶段二；meaning 块已在单元格式中占位） |
-| 双内核证明（dual_kernel） | **不可达声明**：Agda 检查缺席时证据方法维最高 `formal_proof(single-kernel)`——这正是本语言自己的阶梯纪律对自己的约束 |
+| Lean 后端 | ✅ 真实编译（4.37.1） |
+| Agda 后端 | ✅ **真实类型检查**（Agda 2.9.0；`units/evidence/*.agdai` 为凭） |
+| attack | ⚠️ **仅 [0,12] 穷举**，找不到即 `{"found": false, "coverage": [0,12]}` |
+| shrink | ⚠️ 仅 REFUTED 路径产出（`bad_claim`: `minimal_within_coverage=0` + 明示"全域最小属阶段二 SMT 核"）；其余单元为 `null`（无反例可收窄，非漏实现） |
+| boundary | ⚠️ 同上，`bad_claim` 产出 `NARROW_CANDIDATE` 收窄候选；其余 `null` |
+| 盲登记 | ✅ **阶段二A 已实现**（`src/blind.py`：commit/reveal/seal + 哈希链，10/10） |
+| 双内核证明 | ✅ **可达**（原"不可达声明"已随 Agda 安装而失效） |
 
-## 边界
+## 天花板仍钉在 `machine_checked`
 
-不替代 Lean/Agda；不自动产生定理；AI 只生成候选。价值判据按 §11：**能否让错误更容易被发现**——`bad_claim` 的 REFUTED 行与 `unknown_tactic` 的拒绝行，就是这条判据目前最小的正面证据。
+五份证据记录的 `evidence` 均为 `{"method": …, "source": "local_self", "ceiling": "machine_checked"}`。
+**`source=local_self` 是原因**：本仓自证，无外部收讫，因此按自家阶梯纪律**不可能**升到
+`externally_validated`。这不是实现缺失，而是本语言对自己生效的约束——也是"盲登记接真实裁决窗口"
+（seal 锚到真实外部事件）要解决的那一半问题。
+
+## attack 覆盖 [0,12] 是当前的真边界
+
+`attack(unit, lo=0, hi=12)` 是区间穷举。扩到全域需要 SMT 核，但有个**先决问题**：
+受限核心含 `induction` 模式匹配，**不是纯 QF_LIA**，接求解器前须先判定哪一片可真判定，
+否则"全域"是假声明。既有 [0,12] 记录**保留不改**，扩核时新增覆盖字段并置共存
+（新旧口径可对比，不抹历史）。
+
+## 价值判据（§11）
+
+不替代 Lean/Agda；不自动产生定理；AI 只生成候选。判据是**能否让错误更容易被发现**——
+`bad_claim` 的 REFUTED 行（带反例与复现命令）与 `unknown_tac` 的显式拒绝行，
+仍是这条判据目前最小的正面证据。
