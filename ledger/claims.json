@@ -1,0 +1,26 @@
+[
+ {
+  "adjudicator": "GitHub Actions run conclusion（非我可控）",
+  "claim": "evidence-schema PR #70 合并进 main 后，针对该合并提交的首个 evidence-schema workflow run 结论为 success，且达成前不需要任何追加修复提交。",
+  "id": "P-2026-12-24-01",
+  "statement_fp": "7cf1192b69b2df90537ff57c87e70a3d704f4fb20a8df0e6a269e1f55dc1c852",
+  "unit": "evidence-schema/PR-70",
+  "window": "PR #70 合并后首轮 Actions run"
+ },
+ {
+  "adjudicator": "heng/src/smt.py 两通道对跑（结果不由我选择）",
+  "claim": "在 20000 个随机线性 Nat 形状（1–3 变量、系数取 [0,6]、常量取 [0,30]、均匀抽样）上：闭式通道与 z3 通道的全域判定不一致数 == 0，且最小反例坐标和 > 1 的出现数 == 0。",
+  "id": "P-2026-12-24-02",
+  "statement_fp": "548339c5ba21ef010639f23f55f7eaaede625561ecf0d7322109aba1979e06c4",
+  "unit": "heng/linear-nat-sampling",
+  "window": "抽样执行完成时"
+ },
+ {
+  "adjudicator": "flow-topological-storage 实验数据（外部仓）",
+  "claim": "路线C 论文的可证伪预测成立：存在临界丢失率 f*(K)，且 f*(4) 落在开区间 (0.14, 0.29) 内。",
+  "id": "P-2026-12-24-03",
+  "statement_fp": "65414b792febef18e32b00fa692e7ef59693542502a4a92a5e8b04ae9b830091",
+  "unit": "flow-topological-storage/f-star",
+  "window": "FTS 补做 n>=12 丢失率扫描后"
+ }
+]

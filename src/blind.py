@@ -173,6 +173,53 @@ class BlindLedger:
                 bad.append(s["seq"])
         return (not bad), bad
 
+    def seal_verified(self, repo, sha, path, fetch=None):
+        """把锚点绑到**第三方存储里真实存在**的提交上。
+
+        与 seal() 的区别：seal() 只是自述一个字符串，任何人可以编一个 git:abc123。
+        本方法必须先从 GitHub 取回该提交里的账本 blob、重算链首，
+        **只有等于本地当前链口才允许写入密封记录**；取不到或不符一律拒绝，
+        并在拒绝时不改动日志。这才是"真实裁决窗口"——登记时刻被不可改的公共存储钉住。
+        """
+        fetch = fetch or fetch_github_blob
+        anchor = "github:%s:%s:%s" % (repo, sha, path)
+        try:
+            text = fetch(repo, sha, path)
+        except Exception as e:                                       # noqa: BLE001
+            raise ValueError("拒绝密封：外部锚点取不到 %s（%s）" % (anchor, e))
+        if not text:
+            raise ValueError("拒绝密封：外部锚点内容为空 %s" % anchor)
+        head_ext = _records_head(_parse(text))
+        if head_ext is None:
+            raise ValueError("拒绝密封：外部 blob 自身链不合法 %s" % anchor)
+        mine = self.head()
+        if head_ext != mine:
+            raise ValueError("拒绝密封：外部链首 %s… != 本地链首 %s…（%s）"
+                             % (head_ext[:12], mine[:12], anchor))
+        return self._append({"type": "seal", "anchor": anchor,
+                             "head_at_seal": mine, "verified": True})
+
+    def verify_seals_external(self, fetch=None):
+        """复审：逐个已核验密封重新拉取外部 blob，确认链首仍对得上。
+        返回 (ok, [(seq, 原因), ...])。"""
+        fetch = fetch or fetch_github_blob
+        bad = []
+        for s in (r for r in self.records
+                  if r["type"] == "seal" and r.get("verified")):
+            parts = str(s["anchor"]).split(":", 3)
+            if len(parts) != 4 or parts[0] != "github":
+                bad.append((s["seq"], "锚点格式非 github:repo:sha:path"))
+                continue
+            _, repo, sha, path = parts
+            try:
+                text = fetch(repo, sha, path)
+            except Exception as e:                                   # noqa: BLE001
+                bad.append((s["seq"], "外部取不到: %s" % e))
+                continue
+            if _records_head(_parse(text)) != s["head_at_seal"]:
+                bad.append((s["seq"], "外部 blob 链首与 head_at_seal 不符（历史被改写？）"))
+        return (not bad), bad
+
     def report(self) -> dict:
         st = [e["status"] for e in self.resolve()]
         from collections import Counter
@@ -180,6 +227,40 @@ class BlindLedger:
 
     def head(self) -> str:
         return self.records[-1]["version_hash"]
+
+
+# ---------------- 真实外部锚点 ----------------
+def _records_head(recs):
+    """重算一条链的链首；结构不合法即返回 None（不抛，供外部内容比对用）。"""
+    prev = GENESIS
+    for i, r in enumerate(recs):
+        if r.get("seq") != i or r.get("prev_hash") != prev:
+            return None
+        if _h(prev + _canon(_data_only(r))) != r.get("version_hash"):
+            return None
+        prev = r["version_hash"]
+    return prev
+
+
+def fetch_github_blob(repo, sha, path):
+    """从 GitHub 取指定提交下某文件的原始内容（stdlib，无第三方依赖）。
+    公开仓匿名可读；失败抛异常，由调用方转成"拒绝密封"。"""
+    import base64
+    import urllib.parse
+    import urllib.request
+    url = ("https://api.github.com/repos/%s/contents/%s?ref=%s"
+           % (repo, urllib.parse.quote(path), sha))
+    req = urllib.request.Request(url, headers={
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "heng-blind"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        d = json.loads(r.read().decode("utf-8"))
+    return base64.b64decode(d["content"]).decode("utf-8")
+
+
+def _parse(text):
+    return [json.loads(l) for l in (text or "").splitlines() if l.strip()]
 
 
 # ---------------- 自检 ----------------
@@ -263,9 +344,61 @@ def selftest() -> int:
     ok_seal, bad_seal = F.verify_against_seals()      # 对锚校验：揭穿
     assert (not ok_seal) and sealed_head not in {x["version_hash"] for x in F.records}
     n += 1
+
+    # 10) 真实外部锚点：GitHub 上的 blob 链首对上才允许密封
+    os.remove(tmp)
+    G = BlindLedger(tmp)
+    cg = G.commit("add_zero", "fp-real")
+    G.reveal(cg, "fp-real", "supported")
+    snapshot = open(tmp, encoding="utf-8").read()
+    G.seal_verified("o/r", "a" * 40, "ledger/blind.jsonl",
+                    fetch=lambda repo, sha, path: snapshot)
+    rec_seal = [r for r in G.records if r["type"] == "seal"][-1]
+    assert rec_seal.get("verified") is True
+    assert rec_seal["anchor"] == "github:o/r:%s:ledger/blind.jsonl" % ("a" * 40)
+    ok_ext, bad_ext = G.verify_seals_external(fetch=lambda *k: snapshot)
+    assert ok_ext and not bad_ext
+    n += 1
+
+    # 11) 负向：外部 blob 是全链重算的伪历史 → 必须拒绝，且日志一字未动
+    nrec, before = len(G.records), G.head()
+    evil = json.loads(json.dumps(_parse(snapshot)))
+    evil[1]["statement_fp"] = "fp-EVIL"
+    prev = GENESIS
+    for i, rr in enumerate(evil):
+        rr["seq"] = i
+        rr["prev_hash"] = prev
+        rr["version_hash"] = _h(prev + _canon(_data_only(rr)))
+        prev = rr["version_hash"]
+    evil_text = "".join(_canon(x) + "\n" for x in evil)
+    refused = False
+    try:
+        G.seal_verified("o/r", "b" * 40, "ledger/blind.jsonl", fetch=lambda *k: evil_text)
+    except ValueError:
+        refused = True
+    assert refused and len(G.records) == nrec and G.head() == before
+    n += 1
+
+    # 12) 负向：锚点根本取不到（404/网络故障）→ 拒绝，不得写入自述锚
+    def boom(*k):
+        raise RuntimeError("HTTP 404 Not Found")
+    refused2 = False
+    try:
+        G.seal_verified("o/r", "c" * 40, "ledger/blind.jsonl", fetch=boom)
+    except ValueError:
+        refused2 = True
+    assert refused2 and len(G.records) == nrec
+    n += 1
+
+    # 13) 复审：已成立的 verified 密封，外部 blob 事后被改写 → 复审必须报坏
+    ok_ext2, bad2 = G.verify_seals_external(fetch=lambda *k: evil_text)
+    assert (not ok_ext2) and len(bad2) == 1
+    n += 1
+
     os.remove(tmp)
     print("blind selftest: %d/%d PASS (盲锁 / POST_HOC 降级 / 首个裁决生效 / 孤儿拦截 / "
-          "轻量断链定位 / 全链重算伪造被 seal 对锚揭穿)" % (n, 10))
+          "轻量断链定位 / 全链重算伪造被 seal 对锚揭穿 / 真锚核验三拒绝路径)"
+          % (n, n))
     return 0
 
 
@@ -288,6 +421,24 @@ def main() -> int:
         L.seal("git:%s" % os.environ.get("HENG_HEAD", "local-selftest"))
         print(json.dumps(L.report(), ensure_ascii=False))
         return 0
+    if sys.argv[1] == "seal-git" and len(sys.argv) >= 6:
+        # python src/blind.py seal-git <ledger> <owner/repo> <sha> <path>
+        L = BlindLedger(sys.argv[2])
+        vh = L.seal_verified(sys.argv[3], sys.argv[4], sys.argv[5])
+        print("SEALED  anchor=github:%s:%s:%s" % (sys.argv[3], sys.argv[4], sys.argv[5]))
+        print("        head_at_seal=%s  seal_vh=%s" % (L.records[-1]["head_at_seal"][:16], vh[:16]))
+        return 0
+    if sys.argv[1] == "audit" and len(sys.argv) >= 3:
+        # 复审：链完整性 + 内部对锚 + 逐个 verified 密封重新拉外部 blob
+        L = BlindLedger(sys.argv[2])
+        ok_chain, bad_seq = L.verify()
+        ok_inner, bad_inner = L.verify_against_seals()
+        ok_ext, bad_ext = L.verify_seals_external()
+        print("chain   :", "OK" if ok_chain else "BROKEN@seq=%s" % bad_seq)
+        print("seals   :", "OK" if ok_inner else "ORPHAN@seq=%s" % bad_inner)
+        print("external:", "OK" if ok_ext else "MISMATCH %s" % bad_ext)
+        print("statuses:", json.dumps(L.report(), ensure_ascii=False))
+        return 0 if (ok_chain and ok_inner and ok_ext) else 1
     print(__doc__)
     return 2
 
