@@ -24,6 +24,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAN = os.path.expanduser(r"~\.elan\bin\lean.exe")
 AGDA_CANDS = [os.environ.get("AGDA", ""), r"D:\tools\agda\agda.exe"]
 
+# 全域最小反例核（阶段二B）。缺席即如实记 NOT_VERIFIED，绝不让主链静默通过。
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import smt as _smt
+except Exception:                                             # noqa: BLE001
+    _smt = None
+
 
 def agda_exe():
     for c in AGDA_CANDS:
@@ -273,6 +280,9 @@ def run_unit(path, outdir=None):
                                             timeout=60).stdout.splitlines()[0]
                              if agda_exe() else "absent")},
         "attack": att,
+        # 全域口径（阶段二B）。旧 attack 字段保留不改，两者共存可比对。
+        "attack_global": (_smt.attack_global(unit) if _smt
+                          else {"verdict": "NOT_VERIFIED", "why": "smt 模块缺席"}),
         "shrink": shrink(unit, att) if att.get("found") else None,
         "boundary": boundary(unit, att) if att.get("found") else None,
         "status": status,

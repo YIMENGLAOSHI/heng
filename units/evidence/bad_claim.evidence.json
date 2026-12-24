@@ -26,6 +26,54 @@
   "rhs": 1,
   "repro": "python src/heng.py run bad_claim.json"
  },
+ "attack_global": {
+  "scope": "linear_nat_over_N",
+  "engine": [
+   "closed_form",
+   "z3",
+   "brute_leq_1"
+  ],
+  "verdict": "COUNTEREXAMPLE_GLOBAL",
+  "agree": true,
+  "channels": {
+   "closed_form": {
+    "verdict": "CE",
+    "point": [
+     [
+      "n",
+      0
+     ]
+    ]
+   },
+   "z3": {
+    "verdict": "CE",
+    "point": [
+     [
+      "n",
+      0
+     ]
+    ],
+    "detail": "SAT + 按和收紧至最小（s=0）"
+   },
+   "brute": {
+    "verdict": "CE",
+    "point": [
+     [
+      "n",
+      0
+     ]
+    ],
+    "bound": 1
+   }
+  },
+  "provable_scan_bound": 1,
+  "note": "旧 attack 的 coverage=[0,12] 记录保留不改；本字段为全域口径。",
+  "minimal_point": {
+   "n": 0
+  },
+  "minimal_sum": 0,
+  "excluded_solution": []
+ },
  "shrink": {
   "minimal_within_coverage": 0,
   "coverage": [

@@ -26,6 +26,34 @@
    12
   ]
  },
+ "attack_global": {
+  "scope": "linear_nat_over_N",
+  "engine": [
+   "closed_form",
+   "z3",
+   "brute_leq_1"
+  ],
+  "verdict": "NO_COUNTEREXAMPLE_GLOBAL",
+  "agree": true,
+  "channels": {
+   "closed_form": {
+    "verdict": "UNIVERSAL",
+    "point": null
+   },
+   "z3": {
+    "verdict": "UNIVERSAL",
+    "point": null,
+    "detail": "UNSAT(无反例)"
+   },
+   "brute": {
+    "verdict": "UNIVERSAL",
+    "point": null,
+    "bound": 1
+   }
+  },
+  "provable_scan_bound": 1,
+  "note": "旧 attack 的 coverage=[0,12] 记录保留不改；本字段为全域口径。"
+ },
  "shrink": null,
  "boundary": null,
  "status": "VERIFIED_DUAL_KERNEL",

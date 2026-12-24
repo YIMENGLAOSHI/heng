@@ -29,6 +29,11 @@
   "found": false,
   "coverage": "n/a-backend-src"
  },
+ "attack_global": {
+  "scope": "out_of_fragment",
+  "why": "陈述含 converges/holds 等语义谓词，不在线性 Nat 片段内；全域判定不适用（不得冒充全域结论）",
+  "verdict": "NOT_APPLICABLE"
+ },
  "shrink": null,
  "boundary": null,
  "status": "VERIFIED_DUAL_KERNEL",
