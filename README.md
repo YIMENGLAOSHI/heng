@@ -38,7 +38,7 @@ python src/heng.py run units/add_zero.json units/bad_claim.json units/unknown_ta
 | 研究单元格式 | ✅ `research-unit/v0`（JSON 形状先行；表面语法冻结前不造解析器——§10-R2 的自我约束） |
 | 规范化器+指纹 | ✅ 受限核心（Nat/add/induction/cong/refl） |
 | Lean 后端 | ✅ 真实编译（4.37.1） |
-| Agda 后端 | ✅ **真实类型检查**（Agda 2.9.0；`units/evidence/*.agdai` 为凭） |
+| Agda 后端 | ✅ **真实类型检查**（Agda 2.9.0，本机 `D:\tools\agda`）。注意：`.agdai` 被 `.gitignore` 排除，**不随仓分发**，第三方 clone 看不到；可核凭据是 `*.agda` 源文件 + 证据记录里的 `agda.rc/status/version`，不是编译产物 |
 | attack | ⚠️ **仅 [0,12] 穷举**，找不到即 `{"found": false, "coverage": [0,12]}`（按口径原样保留） |
 | attack_global | ✅ 全域三通道核（`src/smt.py`，13/13）；语义谓词单元如实 `NOT_APPLICABLE` |
 | shrink | ⚠️ 仅 REFUTED 路径产出（`bad_claim`: `minimal_within_coverage=0` + 明示"全域最小属阶段二 SMT 核"）；其余单元为 `null`（无反例可收窄，非漏实现） |
@@ -104,6 +104,39 @@ python src/smt.py selftest     # 13/13 PASS
 "z3 缺席不留原因"。selftest 判例 9 → 17（4 正 13 负），并做了**变异测试**
 （删 R6 或删 if/then，selftest 必须挂）证明这两层都是承重的。
 本仓 5 份证据文件对新 schema 实测 5/5 PASS。
+
+## 真实裁决窗口（阶段二A→真锚，已跑通一次）
+
+`ledger/blind.jsonl` 登记了三条**结果不在我手里**的待验预测
+（`ledger/claims.json` 附完整陈述与指纹，第三方可独立复算 `sha256(canon(claim))`）：
+
+| id | 预测 | 状态 |
+|---|---|---|
+| `P-…-01` | evidence-schema PR #70 合并后首轮 CI 即 success，无需追加修复提交 | `BLIND_COMMIT`（待合并） |
+| `P-…-02` | 20000 随机线性形状上闭式与 z3 的全域判定不一致数 == 0，且最小反例坐标和 >1 的例数 == 0 | **`BLIND_SUPPORTED`** |
+| `P-…-03` | 路线C 论文预测 f\*(4) ∈ (0.14, 0.29) | `BLIND_COMMIT`（待 FTS 扫描） |
+
+关键新增是 **seal 不再自述**：`seal_verified()` 必须先从 GitHub 取回指定提交里的
+账本 blob、重算链首，**等于本地链口才写入密封**；取不到 / 为空 / 链不合法 / 链首不符
+一律拒绝，且拒绝时日志一字未动。锚点 =
+`github:YIMENGLAOSHI/heng:1f9ddb8…:ledger/blind.jsonl`。
+
+```bash
+python src/blind.py seal-git <ledger> <owner/repo> <sha> <path>
+python src/blind.py audit <ledger>     # chain / seals / external 三项
+python src/blind.py reveal <ledger> <claim-id> <supported|refuted|inconclusive>
+```
+
+**P-02 的实裁顺带抓出一个我自己不会去查的缺陷**（凭据见
+`ledger/adjudication-P-2026-12-24-02.json`）：20000 例中坐标级差异 1.6%，
+逐条用 `heng.ev` 独立求值定性后 **326/326 全是并列最小点，z3 无缺陷**——
+真问题在 `attack_global.agree` 原实现**比对坐标**，
+把一个不可复现的模型选择自由度当成判定分歧，会对多变量单元误发 HARD 冲突单。
+已改为比对（判定, 最小和），`minimal_tie` 另记；
+`smt selftest` 第 11 条锁住它（把 agree 改回比坐标 → 立即 FAIL）。
+
+两次同 seed 运行的坐标差异数是 323 与 326，**不同**：z3 在并列最小点之间的
+模型选择不跨进程固定。这条反直觉现象本身就是"比坐标是错口径"的证据，故一并写进凭据。
 
 ## 价值判据（§11）
 
