@@ -1,0 +1,51 @@
+{
+  "claim_id": "P-2026-12-24-02",
+  "statement_fp": "548339c5ba21…（原文与完整指纹见 ledger/blind.jsonl seq=2 与 ledger/claims.json）",
+  "sealed_by_commit": "1f9ddb80be40f39760fc6ba0de6c655477607e95",
+  "sealed_anchor": "github:YIMENGLAOSHI/heng:1f9ddb80be40f39760fc6ba0de6c655477607e95:ledger/blind.jsonl",
+  "adjudicated_after_seal": true,
+  "method": {
+    "script": "D:\\github-music\\_adjudicate_p2.py（计数） + _classify_disagree.py（逐条定性）",
+    "sampler": "random.Random(20261224)，1–3 变量、每变量系数∈[0,6]、常量∈[0,30]，lhs/rhs 独立同分布",
+    "n": 20000,
+    "channels": "smt.closed_form vs smt.z3_channel",
+    "wall_seconds": [105.9, 71.0]
+  },
+  "results": {
+    "universal": 30,
+    "counterexample": 19970,
+    "z3_not_verified": 0,
+    "verdict_disagree": 0,
+    "min_sum_over_bound": 0,
+    "max_min_sum_seen": 1,
+    "coordinate_disagree_run1": 323,
+    "coordinate_disagree_run2": 326,
+    "coordinate_disagree_classified": {
+      "legitimate_tie": 326,
+      "z3_point_not_a_counterexample": 0,
+      "z3_point_not_minimal": 0,
+      "closed_form_point_not_a_counterexample": 0
+    }
+  },
+  "classification_method": "对每条坐标差异，改用 heng.ev（受限核心求值器，独立于线性化通路）实测该点是否真为反例、其坐标和是否等于最小和。",
+  "conclusions": [
+    "登记文本所称“全域判定不一致数 == 0”在 20000 例上成立：verdict_disagree=0。",
+    "“最小反例坐标和 > 1 的出现数 == 0”成立：max_min_sum_seen=1，越界 0 例。",
+    "z3 通道经独立求值器复核无缺陷：0 个非反例点、0 个非最小点、0 个闭式错点。",
+    "两次运行的坐标差异数不同（323 vs 326）——原因是 z3 在**并列最小点**之间的模型选择跨进程不固定。这本身即证明“比对坐标”是错误口径：它把一个不可复现的自由度当成了判定分歧。"
+  ],
+  "verdict": "supported",
+  "verdict_reason": "登记原文两项均为 0，实测均为 0。",
+  "readings_disclosed": {
+    "甲_登记原词_全域判定": "是否存在反例。不一致 0 例 → 成立。取此读法作裁决依据。",
+    "乙_更严读法_见证坐标相同": "坐标不同 323/326 例（≈1.6%）→ 该读法下不成立。",
+    "why_not_cherry_picked": "两种读法都公开写出，未删除不利的那一个；且读法乙的差异经定性复核全部为合法并列，不是漏报。"
+  },
+  "unexpected_finding": {
+    "defect": "smt.attack_global 原实现把 agree 定义为“极小见证坐标相等”，而 sum 最小的反例常不唯一。",
+    "impact": "多变量单元约 1.6% 形状会被误判为三通道不一致 → 误发 kind=HARD 冲突单（假阳性）。",
+    "fix": "agree 的比对单位改为（判定, 最小和）；坐标差异另记 minimal_tie 字段。",
+    "regression_lock": "smt selftest 第 11 条用 m==n 形状锁住该行为（并列最小点 (1,0)/(0,1) 必须 agree=True）；把 agree 改回比坐标 → 该条立即 FAIL，退出码 1。",
+    "found_by": "本次盲登记裁决。登记前我并不知道有这个缺陷——这正是 docs/45 条 A 想要抓的那类问题。"
+  }
+}

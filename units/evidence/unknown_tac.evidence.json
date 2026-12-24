@@ -41,24 +41,33 @@
   ],
   "verdict": "NO_COUNTEREXAMPLE_GLOBAL",
   "agree": true,
+  "minimal_sum_agree": [
+   null,
+   null,
+   null
+  ],
+  "minimal_tie": false,
   "channels": {
    "closed_form": {
     "verdict": "UNIVERSAL",
+    "sum": null,
     "point": null
    },
    "z3": {
     "verdict": "UNIVERSAL",
+    "sum": null,
     "point": null,
     "detail": "UNSAT(无反例)"
    },
    "brute": {
     "verdict": "UNIVERSAL",
+    "sum": null,
     "point": null,
     "bound": 1
    }
   },
   "provable_scan_bound": 1,
-  "note": "旧 attack 的 coverage=[0,12] 记录保留不改；本字段为全域口径。"
+  "note": "旧 attack 的 coverage=[0,12] 记录保留不改；本字段为全域口径。一致性的比对单位是（判定, 最小和），不是见证坐标——见 minimal_tie。"
  },
  "shrink": null,
  "boundary": null,

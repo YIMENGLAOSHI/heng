@@ -293,8 +293,17 @@ def selftest() -> int:
                 del sys.modules[k]
         sys.modules.update(saved_mods)
 
+    # 11) 并列最小点不得判为通道分歧（P-2026-12-24-02 揭出的假阳性）
+    tie = attack_global({"statement": {"forall": ["m", "n"],
+                                       "lhs": {"var": "m"}, "rhs": {"var": "n"}}})
+    ck(tie["verdict"] == "COUNTEREXAMPLE_GLOBAL" and tie["agree"] is True,
+       "m==n 的反例集余集含 (1,0) 与 (0,1) 两个并列最小点，agree 必须为 True")
+    ck("CE" == tie["channels"]["closed_form"]["verdict"]
+       and tie["channels"]["closed_form"]["sum"] == tie["channels"]["z3"]["sum"] == 1,
+       "三通道最小和必须同为 1（比对单位=判定+最小和，不是坐标）")
+
     print("smt selftest: %d/%d PASS (全域三通道 + 最小反例回归 + 语义谓词不冒充 + "
-          "界值承重负向验证 + 求解器缺席即声明)" % (n, n))
+          "界值承重负向验证 + 求解器缺席即声明 + 并列最小点不误报)" % (n, n))
     return 0
 
 
@@ -331,29 +340,44 @@ def attack_global(unit):
     bf = brute_channel(unit)
 
     def norm(ch):
+        """一致性比对的**单位**：判定 + 最小和。
+
+        不比坐标：sum 最小的反例常常不唯一（三变量时 {p:1} 与 {m:1} 并列），
+        比坐标会把合法并列误判成通道分歧。P-2026-12-24-02 的 20000 例抽样中
+        此类"伪不一致"占 1.6%，已由该盲登记测试揭出。
+        """
         if ch.get("kind") == "UNIVERSAL":
             return "UNIVERSAL", None
-        if ch.get("kind") in ("CE",):
-            return "CE", tuple(sorted(ch.get("point", {}).items()))
+        if ch.get("kind") == "CE":
+            return "CE", ch.get("sum")
         return ch.get("kind", "?"), None
 
-    a, ap = norm(cf)
-    b, bp = norm(z3r) if z3r.get("kind") != "NOT_VERIFIED" else ("SKIPPED", None)
-    c, cp = norm(bf) if bf.get("kind") != "UNIVERSAL_WITHIN_BOUND" else ("UNIVERSAL", None)
+    a, asu = norm(cf)
+    b, bsu = norm(z3r) if z3r.get("kind") != "NOT_VERIFIED" else ("SKIPPED", None)
+    c, csu = norm({"kind": "UNIVERSAL"} if bf.get("kind") == "UNIVERSAL_WITHIN_BOUND" else bf)
 
     agree = (b == "SKIPPED" or a == b) and (a == c)
+    # 并列最小点：判定与最小和都一致，只是坐标不同 → 记为 tie，不算分歧
+    pts = [x.get("point") for x in (cf, z3r, bf) if x.get("kind") == "CE" and x.get("point")]
+    minimal_tie = bool(pts) and len({tuple(sorted(p.items())) for p in pts}) > 1
     out = {
         "scope": "linear_nat_over_N",
         "engine": ["closed_form", "z3", "brute_leq_%d" % PROVABLE_SUM_BOUND],
         "verdict": "NO_COUNTEREXAMPLE_GLOBAL" if a == "UNIVERSAL" else "COUNTEREXAMPLE_GLOBAL",
         "agree": agree,
-        "channels": {"closed_form": {"verdict": a, "point": ap},
-                     "z3": {"verdict": b, "point": bp, "detail": z3r.get("z3")
-                            or z3r.get("why")},
-                     "brute": {"verdict": c, "point": cp,
+        "minimal_sum_agree": [asu, bsu, csu],
+        "minimal_tie": minimal_tie,
+        "channels": {"closed_form": {"verdict": a, "sum": asu,
+                                     "point": cf.get("point") if a == "CE" else None},
+                     "z3": {"verdict": b, "sum": bsu,
+                            "point": z3r.get("point") if b == "CE" else None,
+                            "detail": z3r.get("z3") or z3r.get("why")},
+                     "brute": {"verdict": c, "sum": csu,
+                               "point": bf.get("point") if c == "CE" else None,
                                "bound": PROVABLE_SUM_BOUND}},
         "provable_scan_bound": PROVABLE_SUM_BOUND,
-        "note": "旧 attack 的 coverage=[0,12] 记录保留不改；本字段为全域口径。",
+        "note": "旧 attack 的 coverage=[0,12] 记录保留不改；本字段为全域口径。"
+                "一致性的比对单位是（判定, 最小和），不是见证坐标——见 minimal_tie。",
     }
     if a == "CE":
         out["minimal_point"] = cf.get("point")

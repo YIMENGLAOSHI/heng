@@ -439,6 +439,20 @@ def main() -> int:
         print("external:", "OK" if ok_ext else "MISMATCH %s" % bad_ext)
         print("statuses:", json.dumps(L.report(), ensure_ascii=False))
         return 0 if (ok_chain and ok_inner and ok_ext) else 1
+    if sys.argv[1] == "reveal" and len(sys.argv) >= 5:
+        # python src/blind.py reveal <ledger> <claim-id> <supported|refuted|inconclusive>
+        L = BlindLedger(sys.argv[2])
+        cid, verdict = sys.argv[3], sys.argv[4]
+        tgt = [r for r in L.records if r["type"] == "commit" and r["unit"] == cid]
+        if not tgt:
+            print("no such registered claim: %s" % cid)
+            return 1
+        c = tgt[0]                      # 首个登记生效（同 id 重复登记不覆盖）
+        vh = L.reveal(c["version_hash"], c["statement_fp"], verdict)
+        st = {e["commit"]: e["status"] for e in L.resolve()}
+        print("REVEALED %s -> %s  状态=%s  reveal_vh=%s…"
+              % (cid, verdict, st[c["version_hash"]], vh[:16]))
+        return 0
     print(__doc__)
     return 2
 
