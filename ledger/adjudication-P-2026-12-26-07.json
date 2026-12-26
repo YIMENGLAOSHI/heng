@@ -1,0 +1,154 @@
+{
+  "claim_id": "P-2026-12-26-07",
+  "statement_fp": "948bc7c9e20eec2adb1a6bbb43a397c806ce1a604da3fe23919b742b1b25c4f9",
+  "commit_vh": "6d515eae99c529b79286a5f92f8835675d0babb1e069de45cffac46b97943228",
+  "reveal_vh": "cf15c410138ee4981219910421a9083d5fe853a7ba25c580501b8b9b8cc1d901",
+  "adjudicated_after_seal": true,
+  "protocol_source": "flow-topological-storage/experiments/C14_比例律两侧检验/METHOD.md",
+  "protocol_sealed_before_run": true,
+  "seal_anchor": "github:YIMENGLAOSHI/heng:bdf981641221a7a9fada5c2ad3cea755875d16b7:ledger/blind.jsonl",
+  "verdict": "not_supported",
+  "chain_verdict": "refuted",
+  "verdict_vocab_note": "链上词表为 supported|refuted|inconclusive；裁决件用更细的 supported/not_supported/NOT_ADJUDICABLE。此处显式映射，避免因为措辞不同而把『不成立』登记成『成立』。",
+  "verdict_reason": "封存判据为两侧带 0.70<=β<=1.30 且 R²>=0.50；实测 β=1.5468（带外）、R²=0.7679 → not_supported",
+  "facts": {
+    "beta": 1.5468,
+    "r2": 0.7679,
+    "n_points": 13
+  },
+  "usable_cells": [
+    {
+      "n": 24,
+      "invariant": "TRANS",
+      "source": "C-12",
+      "k_star": 6,
+      "f_star": 0.25,
+      "near_ceiling": true
+    },
+    {
+      "n": 24,
+      "invariant": "LAM2",
+      "source": "C-12",
+      "k_star": 4,
+      "f_star": 0.1667,
+      "near_ceiling": false
+    },
+    {
+      "n": 28,
+      "invariant": "TRANS",
+      "source": "C-12",
+      "k_star": 3,
+      "f_star": 0.1071,
+      "near_ceiling": false
+    },
+    {
+      "n": 28,
+      "invariant": "LAM2",
+      "source": "C-12",
+      "k_star": 5,
+      "f_star": 0.1786,
+      "near_ceiling": false
+    },
+    {
+      "n": 32,
+      "invariant": "TRANS",
+      "source": "C-12",
+      "k_star": 7,
+      "f_star": 0.2188,
+      "near_ceiling": false
+    },
+    {
+      "n": 32,
+      "invariant": "LAM2",
+      "source": "C-12",
+      "k_star": 6,
+      "f_star": 0.1875,
+      "near_ceiling": false
+    },
+    {
+      "n": 36,
+      "invariant": "TRANS",
+      "source": "C-13",
+      "k_star": 8,
+      "f_star": 0.2222,
+      "near_ceiling": false
+    },
+    {
+      "n": 36,
+      "invariant": "LAM2",
+      "source": "C-13",
+      "k_star": 7,
+      "f_star": 0.1944,
+      "near_ceiling": false
+    },
+    {
+      "n": 40,
+      "invariant": "TRANS",
+      "source": "C-13",
+      "k_star": 8,
+      "f_star": 0.2,
+      "near_ceiling": false
+    },
+    {
+      "n": 40,
+      "invariant": "LAM2",
+      "source": "C-13",
+      "k_star": 10,
+      "f_star": 0.25,
+      "near_ceiling": false
+    },
+    {
+      "n": 44,
+      "invariant": "TRANS",
+      "source": "C-14",
+      "k_star": 11,
+      "f_star": 0.25,
+      "near_ceiling": false
+    },
+    {
+      "n": 48,
+      "invariant": "TRANS",
+      "source": "C-14",
+      "k_star": 12,
+      "f_star": 0.25,
+      "near_ceiling": false
+    },
+    {
+      "n": 48,
+      "invariant": "LAM2",
+      "source": "C-14",
+      "k_star": 12,
+      "f_star": 0.25,
+      "near_ceiling": false
+    }
+  ],
+  "direction_was_against_my_prior": "预言刻意站在 C-13 结论的对立面（赌比例律成立）。结果判 not_supported，即扩样后仍未出现比例律——C-12/C-13 的方向被严格化判据强化。",
+  "but_beta_is_not_identifiable": {
+    "span": [
+      0.322,
+      1.547
+    ],
+    "table": {
+      "sealed_max": 1.5468,
+      "prefix": 1.0724,
+      "prefix_fixed_cap_8": 0.322,
+      "prefix_fixed_cap_12": 0.851
+    },
+    "meaning": "β 随估计量与网格设定在 0.32–1.55 摆动，本设计无法辨识标度指数。**因此 C-13 里我用 β=1.43 推的『f* 随 n 上升』属过度解读，一并撤回**；但『存在唯一可引用的 f*(K)』同样不成立——稳健结论只有：f* 依赖 (n, 密度, 不变量, 网格设定)。",
+    "max_estimator_bias": "合格 k 序列非单调（n=48/TRANS 合格 1..7 与 12，中间失败），max 口径把噪声再通过的点当临界点，系统性抬高 k* 与 β。与 C-11『跨组合取 max』是同一类乐观偏差。"
+  },
+  "self_found_bugs_before_reveal": [
+    "pooled() 误纳 C-12 参照格 + n=24/28/32 重复计入 → 首跑 16 格、β=1.806；由 main 里『样本数须等于封口 14』断言暴露后修正。",
+    "逐格对比表用 zip 硬配 13/14 两条列表错行，产出 max=11/prefix=15 这种不可能值；改为按 (n,invariant) 连接。",
+    "C-14 自身格子只存 k_max_tested 未存 ks_tested，导致敏感性首版只吃到 10 格；已加回退重建网格。"
+  ],
+  "caveats": [
+    "每格 40 图，k* 是 3–15 小整数，回归杠杆点少；",
+    "只有 d=0.25 与两个不变量，跨密度/图族未验证；",
+    "n=44/LAM2 顶到网格上界被剔除（幸存者处理）；",
+    "verdict 依封存判据记录，不因敏感性翻案；实质结论以 §but_beta_is_not_identifiable 为准。"
+  ],
+  "results_file": "flow-topological-storage/experiments/C14_比例律两侧检验/RESULTS.json",
+  "sensitivity_file": "flow-topological-storage/experiments/C14_比例律两侧检验/SENSITIVITY.json",
+  "fts_head": "9dfd22fe104e29f309b0304ffcc6b8c5ef6a5466"
+}
