@@ -62,3 +62,13 @@ jobs:
             echo "未声明依赖：测试结果仅作提示"
             python -m pytest -q || echo "::warning::测试未通过，但本仓未声明依赖，按提示处理"
           fi
+
+      - name: 硬门（测试 + 证据完整性 + 裁决口径）
+        run: |
+          set -euo pipefail
+          # 上一段在无依赖声明时把测试失败降级成 warning —— 那是假门。
+          # 本仓这些脚本只用标准库，没有任何降级理由，失败必须让 CI 变红。
+          python -m unittest discover -s tests -p "test_*.py"
+          python src/evidence_integrity.py
+          python src/adjudicate_p1.py --protocol-fp
+          echo "P-01 口径指纹已记录；未合并时裁决器拒绝产出（exit 3）属预期"
