@@ -1,0 +1,92 @@
+{
+  "claim_id": "P-2026-12-26-05",
+  "statement_fp": "aebc9659904d726d8f550b20555fa70eddf6faf4beab4029040ccb4251066ef8",
+  "commit_vh": "8933fe6d43bbff6e4773c44d8df567f70f11926be85c5856b476d96c6c2a1f7d",
+  "reveal_vh": "772d4487c597fe5c5aa51440e2a151bc5f0644a75ec7dc96fe0008b4aa97ea2e",
+  "adjudicated_after_seal": true,
+  "protocol_source": "flow-topological-storage/experiments/C12_规模收敛性/METHOD.md",
+  "protocol_sealed_before_run": true,
+  "seal_anchor": "github:YIMENGLAOSHI/heng:c1ccc1d9e2a845a405481ea9a1e26c673ded45ad:ledger/blind.jsonl",
+  "verdict": "supported",
+  "verdict_reason": "封存口径：6 格逐格 f*(4) 极差 0.1429 vs 阈值 0.125 → supported",
+  "facts": {
+    "usable_cells": [
+      {
+        "n": 24,
+        "invariant": "TRANS",
+        "f_star_4": 0.25
+      },
+      {
+        "n": 24,
+        "invariant": "LAM2",
+        "f_star_4": 0.1667
+      },
+      {
+        "n": 28,
+        "invariant": "TRANS",
+        "f_star_4": 0.1071
+      },
+      {
+        "n": 28,
+        "invariant": "LAM2",
+        "f_star_4": 0.1786
+      },
+      {
+        "n": 32,
+        "invariant": "TRANS",
+        "f_star_4": 0.2188
+      },
+      {
+        "n": 32,
+        "invariant": "LAM2",
+        "f_star_4": 0.1875
+      }
+    ],
+    "range": 0.1429,
+    "threshold": 0.125,
+    "excluded_dead": [],
+    "excluded_ceiling": [],
+    "reference_cells_old_n": [
+      [
+        12,
+        "TRANS",
+        0.0833
+      ],
+      [
+        12,
+        "LAM2",
+        0.0833
+      ],
+      [
+        16,
+        "TRANS",
+        0.3125
+      ],
+      [
+        16,
+        "LAM2",
+        0.0625
+      ],
+      [
+        20,
+        "TRANS",
+        0.2
+      ],
+      [
+        20,
+        "LAM2",
+        0.2
+      ]
+    ]
+  },
+  "caveats": [
+    "**险胜**：极差 0.1429 对阈值 0.125 只多 0.018，且完全由最低那格（n=28, TRANS, f*=0.1071）撑起。阈值若定在 0.15 则本轮判 not_supported（即支持原论文的收敛说）。阈值是封存时定的，不因结果改——但『差一点点』这件事必须和结论一起读，不能只报 supported。",
+    "网格粒度混淆：f=k/n 在各 n 下步长不同（n=24 步长 0.0417、n=32 步长 0.03125），极差里混着分辨率差异。因此附给 k*（顶点数）视角：[(24, 'TRANS', 6, 0.25), (24, 'LAM2', 4, 0.1667), (28, 'TRANS', 3, 0.1071), (28, 'LAM2', 5, 0.1786), (32, 'TRANS', 7, 0.2188), (32, 'LAM2', 6, 0.1875)]，k* 范围 3–7，随 n 增长但**远慢于线性**（n 从 24 到 32 增 33%，k* 中位从 4–6 到 5–7）——这与『f* 是常数』也不一致。",
+    "本轮刻意排除顶界格（C-11 的 n=16 就是被上界假象抬到 0.3125）。本次 6 格无一顶界、无一全败，所以样本本身是干净的；这是本轮结论比 C-11 可信的主要来源。",
+    "density 只取了 0.25（METHOD.md §4 已声明这是**偏向让收敛成立**的选择）：即便偏乐观地选密度，极差仍超阈值，故『不收敛』这个方向是硬的；但反过来不能推出『任何密度下都不收敛』。",
+    "每格 40 图，Wilson 下界已压制一部分方差但压不住全部；n=28/TRANS 的 f*=0.1071 与相邻格差异是否稳健，需增大每格样本才能定。"
+  ],
+  "what_this_changes": "『存在唯一的临界丢失率 f*(K)』这一表述在本图族下不成立（至少不能当材料常数用）。同时修正 C-11 的聚合偏差：那里的 0.2 是跨组合取 max 的结果，藏住了同 n 下 d=0.15/LAM2 整条失败。",
+  "results_file": "flow-topological-storage/experiments/C12_规模收敛性/RESULTS.json",
+  "fts_head": "ad5968c796241268022a7e62a3e13b4da5996519"
+}
