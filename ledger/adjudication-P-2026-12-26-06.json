@@ -1,0 +1,96 @@
+{
+  "claim_id": "P-2026-12-26-06",
+  "statement_fp": "5f1b4653156815e22429b39969dfc03608de654f07ffc5fdca8bd7e58c774cad",
+  "commit_vh": "86c43ec740f5415c9f8344ba3a0dd7c272a177eaa0db818b28cf194e7324da5c",
+  "reveal_vh": "647d576f306ce38365e10e11d434be8409d45653e24f2484884301d9873c86f3",
+  "adjudicated_after_seal": true,
+  "protocol_source": "flow-topological-storage/experiments/C13_标度律/METHOD.md",
+  "protocol_sealed_before_run": true,
+  "seal_anchor": "github:YIMENGLAOSHI/heng:4f20941d2c1f800292634efb8228e1b00de75c74:ledger/blind.jsonl",
+  "verdict": "supported",
+  "verdict_reason": "封存规则为 β>=0.70 且 R²>=0.50；实测 β=1.4285、R²=0.5779，两条均达标",
+  "facts": {
+    "beta": 1.4285,
+    "r2": 0.5779,
+    "n_points": 10
+  },
+  "usable_cells": [
+    {
+      "n": 24,
+      "invariant": "TRANS",
+      "k_star": 6,
+      "f_star": 0.25
+    },
+    {
+      "n": 24,
+      "invariant": "LAM2",
+      "k_star": 4,
+      "f_star": 0.1667
+    },
+    {
+      "n": 28,
+      "invariant": "TRANS",
+      "k_star": 3,
+      "f_star": 0.1071
+    },
+    {
+      "n": 28,
+      "invariant": "LAM2",
+      "k_star": 5,
+      "f_star": 0.1786
+    },
+    {
+      "n": 32,
+      "invariant": "TRANS",
+      "k_star": 7,
+      "f_star": 0.2188
+    },
+    {
+      "n": 32,
+      "invariant": "LAM2",
+      "k_star": 6,
+      "f_star": 0.1875
+    },
+    {
+      "n": 36,
+      "invariant": "TRANS",
+      "k_star": 8,
+      "f_star": 0.2222
+    },
+    {
+      "n": 36,
+      "invariant": "LAM2",
+      "k_star": 7,
+      "f_star": 0.1944
+    },
+    {
+      "n": 40,
+      "invariant": "TRANS",
+      "k_star": 8,
+      "f_star": 0.2
+    },
+    {
+      "n": 40,
+      "invariant": "LAM2",
+      "k_star": 10,
+      "f_star": 0.25
+    }
+  ],
+  "rule_defect": {
+    "severity": "high",
+    "what": "封存的判据是**单边下界** β≥0.70，没有上界。实测 β=1.429 > 1，含义是 k* 随 n 超线性增长、f*=k*/n 随 n **上升**——这与同一陈述正文里写的『存在比例律，f*(4) 可视为规模无关量』方向相反。",
+    "consequence": "数值判据通过 ≠ 正文声称成立。若只报 supported，就是把一个解释性主张的失败包装成成功。",
+    "how_handled": "verdict 按封存规则保持 supported（规则是封存对象，不因结果改判）；同时在件内登记本缺陷，并另立两侧带 P-2026-12-26-07 检验实质主张。",
+    "substantive_reading": "β>1 且 f* 在新 n 上均值 0.2167（旧 n 0.1848）⇒ **不存在比例律**；C-12 的『f* 不收敛』结论被扩样强化，方向还更明确（f* 随规模上升而非下降）。"
+  },
+  "caveats": [
+    "k* 是 3–10 的小整数，log-log 回归在这么窄的整数域上离散化误差很大，β=1.43 不应读成精确指数，只能读成『明显大于 1 的趋势』。",
+    "R²=0.578 刚过 0.50 门槛，且 10 个点里只有 5 个不同的 n；剔除顶界格也可能带来幸存者偏差。",
+    "仍只有 d=0.25 与两个不变量，跨密度/跨图族的外推未验证。"
+  ],
+  "follow_up": {
+    "new_claim_id": "P-2026-12-26-07",
+    "why": "实质主张（比例律）需要一个**两侧**判据来检验，不能用本轮这个漏了上界的规则继续背书。"
+  },
+  "fts_head": "fd3e839e81f3822464f79f9a4173a38453d49e17"
+}
