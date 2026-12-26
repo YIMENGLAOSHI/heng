@@ -46,5 +46,13 @@
   "claim": "C-13 标度律检验（flow-topological-storage/experiments/C13_标度律/METHOD.md，先封存后运行）：格=(n,0.25,TRANS|LAM2) K=4，合格=effective_K==K 且 保持率>=0.50 且 净增益>=0.05 且 Wilson95%下界>多数类基线；k*(格)=合格最大 k，f*=k*/n；样本为 C-12 已测 n∈{24,28,32} 全部格子 + 新增 n∈{36,40}，共 10 格；顶界格剔除；可用格<6 判 NOT_ADJUDICABLE。对 log k* ~ log n 做 OLS，预测：beta >= 0.70 且 R^2 >= 0.50（即存在比例律，f*(4) 可视为规模无关量）。若成立则推翻我在 C-12 写下的『f* 不随规模收敛』。",
   "adjudicator": "flow-topological-storage C-13 回归（口径先封存）",
   "window": "C-13 fstar_scale.py 运行完成时"
+ },
+ {
+  "id": "P-2026-12-26-07",
+  "unit": "flow-topological-storage/proportional-law-twosided-v1",
+  "statement_fp": "948bc7c9e20eec2adb1a6bbb43a397c806ce1a604da3fe23919b742b1b25c4f9",
+  "claim": "C-14 比例律两侧检验（flow-topological-storage/experiments/C14_比例律两侧检验/METHOD.md，先封存后运行）：格=(n,0.25,TRANS|LAM2) K=4，合格=effective_K==K 且 保持率>=0.50 且 净增益>=0.05 且 Wilson95%下界>多数类基线；k*=该格合格最大 k，f*=k*/n；样本=C-12 六格 + C-13 四格 + 新增 n∈{44,48} 四格，共 14 格，全部纳入不挑选，顶界格剔除，可用格<8 判 NOT_ADJUDICABLE。对 log k* ~ log n 做 OLS，预测：0.70<=beta<=1.30 且 R^2>=0.50（比例律成立，f*(4) 可视为规模无关量）。若成立则推翻我在 C-13 写下的『不存在比例律』。",
+  "adjudicator": "flow-topological-storage C-14 两侧回归（口径先封存）",
+  "window": "C-14 fstar_scale2.py 运行完成时"
  }
 ]
