@@ -38,5 +38,13 @@
   "claim": "C-12 逐格口径下（flow-topological-storage/experiments/C12_规模收敛性/METHOD.md，先封存后运行）：固定 density=0.25、K=4、不变量 TRANS/LAM2，f*(格)=该格合格的最大 f=k/n，合格=effective_K==K 且 保持率>=0.50 且 净增益>=0.05 且 Wilson95%下界>多数类基线；顶到网格上界 0.35n 的格不参与极差计算；只用未跑过的 n∈{24,28,32} 共 6 格裁决（n=12/16/20 仅作对照）。预测：这 6 格 f*(4) 的极差 max-min > 0.125，即临界丢失率不随规模收敛，『存在唯一的 f*(K)』在本图族下不成立。若 >=3 格整条无过线则判 NOT_ADJUDICABLE（不得用活下来的格子凑极差）。",
   "adjudicator": "flow-topological-storage C-12 逐格扫描产物（口径先封存）",
   "window": "C-12 fstar_percell.py 运行完成时"
+ },
+ {
+  "id": "P-2026-12-26-06",
+  "unit": "flow-topological-storage/fstar-scaling-v1",
+  "statement_fp": "5f1b4653156815e22429b39969dfc03608de654f07ffc5fdca8bd7e58c774cad",
+  "claim": "C-13 标度律检验（flow-topological-storage/experiments/C13_标度律/METHOD.md，先封存后运行）：格=(n,0.25,TRANS|LAM2) K=4，合格=effective_K==K 且 保持率>=0.50 且 净增益>=0.05 且 Wilson95%下界>多数类基线；k*(格)=合格最大 k，f*=k*/n；样本为 C-12 已测 n∈{24,28,32} 全部格子 + 新增 n∈{36,40}，共 10 格；顶界格剔除；可用格<6 判 NOT_ADJUDICABLE。对 log k* ~ log n 做 OLS，预测：beta >= 0.70 且 R^2 >= 0.50（即存在比例律，f*(4) 可视为规模无关量）。若成立则推翻我在 C-12 写下的『f* 不随规模收敛』。",
+  "adjudicator": "flow-topological-storage C-13 回归（口径先封存）",
+  "window": "C-13 fstar_scale.py 运行完成时"
  }
 ]
