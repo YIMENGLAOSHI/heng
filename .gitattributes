@@ -1,0 +1,18 @@
+# 统一行尾：仓库内一律 LF。
+# 背景：本机 core.autocrlf=true 会把检出文件写成 CRLF。索引里其实已是 LF，
+# 但工作区的 CRLF 会让"按文件字节算哈希"的工具跨机不稳定，也让
+# 外部工具（Agda/Lean）输出里的路径与换行形态在证据文件之间不一致。
+* text=auto eol=lf
+
+# 下列是**内容即证据**的文件：显式钉住 LF，避免任何人换机后产生无意义的整文件 diff。
+*.py    text eol=lf
+*.json  text eol=lf
+*.jsonl text eol=lf
+*.agda  text eol=lf
+*.lean  text eol=lf
+*.md    text eol=lf
+*.yml   text eol=lf
+Dockerfile   text eol=lf
+.dockerignore text eol=lf
+.gitignore    text eol=lf
+LICENSE       text eol=lf

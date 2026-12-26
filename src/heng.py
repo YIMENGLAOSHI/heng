@@ -149,22 +149,70 @@ def gen_agda(unit) -> str:
 
 
 def compile_lean(path) -> tuple:
+    """Lean 检查结果。
+
+    两个坑都踩过，这里同时修：
+      1) 旧实现 `(p.stderr or p.stdout or "")` —— Lean 把**编译错误写到 stdout**，
+         而 elan 的 `warning: failed to query latest release` 在 stderr。
+         `or` 短路后证据文件里只剩那行警告，真正的报错**整段丢失**。
+         这比编码污染更严重：它让 msg 看起来"有内容"却不含判定依据。
+         现在两路都取，并标注来源。
+      2) 同 Agda：按字节取回再选编码，不用 text=True + errors="replace"。
+    """
     if not os.path.exists(LEAN):
-        return None, "lean toolchain absent"
-    p = subprocess.run([LEAN, path], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=180)
-    return p.returncode, (p.stderr or p.stdout or "")[-400:]
+        return None, "lean toolchain absent", None
+    p = subprocess.run([LEAN, path], capture_output=True, timeout=180)
+    parts, encs = [], []
+    for label, raw in (("stderr", p.stderr or b""), ("stdout", p.stdout or b"")):
+        if raw.strip():
+            text, enc = decode_tool_output(raw)
+            encs.append(enc)
+            parts.append(("[%s] %s" % (label, text.strip())))
+    msg = "\n".join(parts)
+    return p.returncode, (msg[-400:] if len(msg) > 400 else msg), (encs[0] if encs else None)
+
+
+def decode_tool_output(raw: bytes) -> tuple:
+    """按字节取回外部工具输出后选编码。
+
+    根因记录：Agda（Haskell）在 Windows 上按**活动代码页**写 stdout，
+    报错原文里的 `≡`(U+2261) 变成两个非 UTF-8 字节；旧实现直接
+    `text=True, encoding="utf-8", errors="replace"` → 两个 U+FFFD **写进了证据文件**。
+    证据里出现替换字符意味着这段文字已不是工具原始输出：属于证据被污染，
+    而不是证据不足。所以必须按字节取回，再依次尝试 UTF-8 / 活动代码页 / latin-1。
+
+    返回 (文本, 实际使用的编码名)。选中的编码会写进证据 JSON，便于复核。
+    """
+    encs = ["utf-8"]
+    try:
+        import locale
+        cp = locale.getpreferredencoding(False)
+        if cp and cp.lower().replace("-", "") not in ("utf8",):
+            encs.append(cp)
+    except Exception:
+        pass
+    encs += ["cp936", "latin-1"]
+    for e in encs:
+        try:
+            return raw.decode(e), e
+        except (UnicodeDecodeError, LookupError):
+            continue
+    return raw.decode("latin-1"), "latin-1"
 
 
 def compile_agda(path) -> tuple:
-    """真类型检查。-i 指向文件目录：Agda 按 include path 推导模块名。"""
+    """真类型检查。-i 指向文件目录：Agda 按 include path 推导模块名。
+
+    返回 (rc, msg, encoding_used)。
+    """
     exe = agda_exe()
     if not exe:
-        return None, "agda absent"
+        return None, "agda absent", None
     p = subprocess.run([exe, "-i", os.path.dirname(os.path.abspath(path)), path],
-                       capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=240)
-    return p.returncode, (p.stderr or p.stdout or "")[-500:]
+                       capture_output=True, timeout=240)      # 关键：不要 text=True
+    raw = p.stderr or p.stdout
+    text, enc = decode_tool_output(raw)
+    return p.returncode, text[-500:], enc
 
 
 # ---------------- attack（§5.3 受限形） ----------------
@@ -236,8 +284,8 @@ def run_unit(path, outdir=None):
         impl["lean"] if impl else gen_lean(unit))
     open(ap, "w", encoding="utf-8").write(
         impl["agda"] if impl else gen_agda(unit))
-    lean_rc, lean_msg = compile_lean(lp)
-    agda_rc, agda_msg = compile_agda(ap)
+    lean_rc, lean_msg, lean_enc = compile_lean(lp)
+    agda_rc, agda_msg, agda_enc = compile_agda(ap)
     att = attack(unit) if not impl else {"found": False, "coverage": "n/a-backend-src"}
 
     both = (lean_rc == 0) and (agda_rc == 0)
@@ -265,12 +313,14 @@ def run_unit(path, outdir=None):
         "dual_style_consistent": dual_consistent,
         "conflicts": conflicts,
         "lean": {"file": os.path.basename(lp), "rc": lean_rc,
+                 "output_encoding": lean_enc,    # 与 agda 同理：msg 的解码口径要可复核
                  "msg": lean_msg if lean_rc != 0 else "",
                  "version": subprocess.run([LEAN, "--version"], capture_output=True,
                                            text=True, encoding="utf-8", errors="replace",
                                            timeout=30).stdout.strip()
                  if os.path.exists(LEAN) else "absent"},
         "agda": {"file": os.path.basename(ap), "rc": agda_rc,
+                 "output_encoding": agda_enc,   # 实际解码编码：U+FFFD 事故的复核依据
                  "status": ("CHECKED_PASS" if agda_rc == 0 else
                             "CHECKED_FAIL" if agda_rc not in (None, 0) else
                             "NOT_VERIFIED"),

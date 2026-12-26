@@ -9,14 +9,16 @@
  "lean": {
   "file": "bad_claim.lean",
   "rc": 1,
-  "msg": "D:\\github-music\\heng\\units\\evidence\\bad_claim.lean:4:12: error: Tactic `rfl` failed: The left-hand side\n  0 + 0\nis not definitionally equal to the right-hand side\n  0 + 1\n\ncase zero\n⊢ 0 + 0 = 0 + 1\n",
+  "output_encoding": "utf-8",
+  "msg": "[stdout] D:\\github-music\\heng\\units\\evidence\\bad_claim.lean:4:12: error: Tactic `rfl` failed: The left-hand side\n  0 + 0\nis not definitionally equal to the right-hand side\n  0 + 1\n\ncase zero\n⊢ 0 + 0 = 0 + 1",
   "version": "Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)"
  },
  "agda": {
   "file": "bad_claim.agda",
   "rc": 42,
+  "output_encoding": "cp936",
   "status": "CHECKED_FAIL",
-  "msg": "Checking bad_claim (D:\\github-music\\heng\\units\\evidence\\bad_claim.agda).\nD:\\github-music\\heng\\units\\evidence\\bad_claim.agda:10.18-22: error: [UnequalTerms]\nThe terms\n  0\nand\n  1\nare not equal at type Nat\nwhen checking that the expression refl has type\nzero + zero �� zero + 1\n",
+  "msg": "Checking bad_claim (D:\\github-music\\heng\\units\\evidence\\bad_claim.agda).\r\nD:\\github-music\\heng\\units\\evidence\\bad_claim.agda:10.18-22: error: [UnequalTerms]\r\nThe terms\r\n  0\r\nand\r\n  1\r\nare not equal at type Nat\r\nwhen checking that the expression refl has type\r\nzero + zero ≡ zero + 1\r\n",
   "version": "Agda version 2.9.0"
  },
  "attack": {

@@ -45,11 +45,15 @@ class TestDetector(unittest.TestCase):
 
 
 class TestLedgerAgreement(unittest.TestCase):
+    def test_repo_currently_clean(self):
+        """修复后的事实基线：仓库里不应再有任何 U+FFFD。"""
+        self.assertEqual({}, EI.scan(), "证据文件重新出现替换字符")
+
     def test_real_damage_set_equals_known_ledger(self):
         self.assertEqual(set(EI.KNOWN_DAMAGED), set(EI.scan()),
                          "受损集合与登记不一致：新增了，或修好了没删条目")
 
-    def test_every_known_entry_explains_repair_path(self):
+    def test_known_entries_are_actionable(self):
         for name, why in EI.KNOWN_DAMAGED.items():
             self.assertIn("修复", why, "%s 的登记没写修复路径" % name)
 
@@ -61,7 +65,8 @@ class TestLedgerAgreement(unittest.TestCase):
             for f in os.listdir(real):
                 if f.endswith(".json"):
                     shutil.copyfile(os.path.join(real, f), os.path.join(tmp, f))
-            _write(tmp, "newly_broken.json", b'{"msg": "\xef\xbf\xbd"}')
+            with open(os.path.join(tmp, "newly_broken.json"), "wb") as fh:
+                fh.write(b'{"msg": "\xef\xbf\xbd"}')
             EI.EVIDENCE_DIR = tmp
             self.assertEqual(1, EI.main(), "受损扩大却没让扫描失败")
         finally:
@@ -70,15 +75,58 @@ class TestLedgerAgreement(unittest.TestCase):
 
     def test_main_fails_when_repaired_entry_not_removed(self):
         """修好了但不删登记 → 也要失败（登记必须跟着事实走，不能只增不减）。"""
-        real = EI.EVIDENCE_DIR
-        tmp = tempfile.mkdtemp(prefix="evint_fixed_")
+        saved = EI.KNOWN_DAMAGED
         try:
-            _write(tmp, "clean.json", b'{"msg": "ok"}')
-            EI.EVIDENCE_DIR = tmp
+            EI.KNOWN_DAMAGED = {"ghost.json": "已修复但条目没删（修复路径：略）"}
             self.assertEqual(1, EI.main())
         finally:
-            EI.EVIDENCE_DIR = real
-            shutil.rmtree(tmp, ignore_errors=True)
+            EI.KNOWN_DAMAGED = saved
+
+
+class TestToolOutputCapture(unittest.TestCase):
+    """生成器两个根因的行为锁：拆掉即挂，否则修好的产物下次重跑又烂。"""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(ROOT, "src"))
+        import heng
+        self.heng = heng
+
+    def test_decode_falls_back_off_utf8(self):
+        raw = "zero + zero ≡ zero + 1".encode("cp936")
+        self.assertRaises(UnicodeDecodeError, raw.decode, "utf-8")
+        text, enc = self.heng.decode_tool_output(raw)
+        self.assertIn("≡", text)
+        self.assertNotIn("\ufffd", text)
+
+    def test_decode_prefers_utf8_when_valid(self):
+        text, enc = self.heng.decode_tool_output("≡ ok".encode("utf-8"))
+        self.assertEqual("utf-8", enc)
+        self.assertIn("≡", text)
+
+    def test_lean_error_is_not_swallowed_by_stderr_warning(self):
+        """Lean 把编译错误写在 stdout；若实现退回 `stderr or stdout`，
+        证据里就只剩 elan 警告，判定依据整段消失。这条锁就是防它复发。"""
+        import subprocess as sp
+        real = self.heng.subprocess.run
+        real_exists = os.path.exists
+
+        class Fake:
+            returncode = 1
+            stderr = b"warning: failed to query latest release, using existing version\n"
+            stdout = (b"bad_claim.lean:4:12: error: Tactic `rfl` failed: "
+                      b"The left-hand side\n  0 + 0\nis not definitionally equal to"
+                      b" the right-hand side\n  0 + 1\n")
+
+        self.heng.subprocess.run = lambda *a, **k: Fake()
+        self.heng.os.path.exists = lambda p: True
+        try:
+            rc, msg, enc = self.heng.compile_lean("x.lean")
+        finally:
+            self.heng.subprocess.run = real
+            self.heng.os.path.exists = real_exists
+        self.assertEqual(1, rc)
+        self.assertIn("rfl", msg, "错误内容被 stderr 挤掉了（msg=%r）" % msg[:80])
+        self.assertIn("warning", msg, "stderr 的警告也应保留，不能只挑一路")
 
 
 if __name__ == "__main__":

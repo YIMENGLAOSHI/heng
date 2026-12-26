@@ -15,12 +15,14 @@
  "lean": {
   "file": "cauchy_suc.lean",
   "rc": 0,
+  "output_encoding": null,
   "msg": "",
   "version": "Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)"
  },
  "agda": {
   "file": "cauchy_suc.agda",
   "rc": 0,
+  "output_encoding": "utf-8",
   "status": "CHECKED_PASS",
   "msg": "",
   "version": "Agda version 2.9.0"
