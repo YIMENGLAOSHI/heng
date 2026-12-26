@@ -5,6 +5,7 @@
 封存指纹对得上、判据表四种情形各给各的结论、未合并/未跑完时拒绝产出、
 产物内嵌 protocol_fp 以便日后发现改口径。
 """
+import io
 import json
 import os
 import sys
@@ -60,6 +61,27 @@ class TestProtocol(unittest.TestCase):
         """'首个 run' 是本预言核心口径；改成'最后一次重跑'就是换命题。"""
         self.assertIn("min(created_at)", A.PROTOCOL["c2_first_and_success"])
         self.assertNotIn("max(created_at)", A.PROTOCOL["c2_first_and_success"])
+
+    def test_declared_protocol_matches_implementation(self):
+        """声明的 verdict_rule 必须覆盖实现里真会返回的结论。
+
+        这条是补过的：实现曾返回 ambiguous 而 PROTOCOL 没写，
+        等于判据表说一套、代码做一套 —— 正是本仓最反对的"文实不符"。
+        """
+        src = io.open(os.path.join(ROOT, "src", "adjudicate_p1.py"), encoding="utf-8").read()
+        outcomes = {"supported", "not_supported", "blocked", "ambiguous"}
+        rule = A.PROTOCOL["verdict_rule"]
+        for o in outcomes:
+            declared = o in rule
+            implemented = ('"%s"' % o) in src or ("'%s'" % o) in src
+            self.assertEqual(declared, implemented,
+                             "%s 在实现与声明之间不一致（declared=%s implemented=%s）"
+                             % (o, declared, implemented))
+
+    def test_protocol_revisions_are_recorded(self):
+        self.assertTrue(A.PROTOCOL_REVISIONS)
+        self.assertIn("could_it_have_changed_the_outcome",
+                      json.dumps(A.PROTOCOL_REVISIONS, ensure_ascii=False))
 
     def test_protocol_change_changes_fp(self):
         other = dict(A.PROTOCOL, c2_first_and_success="max(created_at)")

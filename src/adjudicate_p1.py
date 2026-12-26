@@ -38,6 +38,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -54,8 +55,22 @@ PROTOCOL = {
     "c1_existence": "run.head_sha == PR#70.merge_commit_sha AND event=='push' AND head_branch=='main'",
     "c2_first_and_success": "min(created_at) among C1 runs has conclusion=='success'",
     "c3_no_followup_fix": "no other main commit in (merge_commit, chosen_run.updated_at]",
-    "verdict_rule": "supported iff C1 and C2 and C3; blocked iff PR unmerged; else not_supported",
+    "verdict_rule": "supported iff C1 and C2 and C3; blocked iff PR unmerged or run unfinished; "
+                    "ambiguous iff C1 runs tie on created_at with differing conclusions; "
+                    "otherwise not_supported",
 }
+
+# 判据在封存之后的两次细化。写在这里而不是只写在提交信息里，
+# 因为 protocol_fp 会随 PROTOCOL 变化 —— 任何人重算都能发现"结论所用的口径是哪个版本"。
+PROTOCOL_REVISIONS = [
+    {"rev": 1, "when": "登记时（见 blind.jsonl seq=1）",
+     "what": "C1/C2/C3 三条判据本体", "changed_fp": False},
+    {"rev": 2, "when": "裁决前代码评审",
+     "what": "补 ambiguous 分支：同一次 push 触发多个 workflow 时 created_at 并列，"
+             "『首个』不唯一；并列且结论不同则判据不足，不挑对自己有利的一条",
+     "changed_fp": True,
+     "could_it_have_changed_the_outcome": "不能：本次并列三条 run 结论一致（全 success）"},
+]
 
 
 def protocol_fp(proto=None):
@@ -73,10 +88,22 @@ def _token():
     raise RuntimeError("拿不到 GitHub 凭据（git credential fill 失败）")
 
 
-def _get(url, tok):
-    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + tok,
-                                              "Accept": "application/vnd.github+json"})
-    return json.loads(urllib.request.urlopen(req, timeout=60).read().decode("utf-8"))
+def _get(url, tok, tries=4):
+    """有界重试：网络抖动不能变成崩栈，更不能产出半成品裁决文件。
+
+    全部失败时抛 RuntimeError（调用方不写文件），绝不静默返回空数据 ——
+    把"没取到"当成"没有 run"会让 C1 判成 not_supported，那是拿故障当结论。
+    """
+    last = None
+    for k in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"Authorization": "Bearer " + tok,
+                                                      "Accept": "application/vnd.github+json"})
+            return json.loads(urllib.request.urlopen(req, timeout=60).read().decode("utf-8"))
+        except Exception as e:            # 网络/超时/HTTP 错误都重试
+            last = e
+            time.sleep(2 + 3 * k)
+    raise RuntimeError("API 连续 %d 次失败，拒绝裁决：%s" % (tries, str(last)[:120]))
 
 
 def sealed_fp():
@@ -123,6 +150,11 @@ def collect(tok):
     if not cand:
         return {"merge_sha": merge_sha, "c1": False, "c1_runs": []}
     first = pick_first(cand)
+    # 并列披露：同一次 push 可能触发多个 workflow，created_at 完全相同。
+    # 此时"首个"在时间上没有唯一解，必须把并列情况与它们的一致性写进产物，
+    # 而不是让读者以为我挑了一条好的。
+    tied = [r for r in cand if r["created_at"] == first["created_at"]]
+    tied_conclusions = sorted({str(r["conclusion"]) for r in tied})
     commits = _get("https://api.github.com/repos/%s/%s/commits?sha=main&per_page=100"
                    % (OWNER, TARGET_REPO), tok)
     follow = [c["sha"] for c in commits
@@ -135,7 +167,14 @@ def collect(tok):
                           "html_url": first["html_url"]},
             "c2": first["conclusion"] == "success",
             "c3": not follow,
-            "followup_commits": follow}
+            "followup_commits": follow,
+            "tie_at_first": {"count": len(tied),
+                            "workflows": [r["name"] for r in tied],
+                            "conclusions": tied_conclusions,
+                            "unique_earliest": len(tied) == 1,
+                            "all_agree": len(tied_conclusions) <= 1,
+                            "note": "created_at 相同即视为并列；若并列且结论不同，"
+                                    "则本预言的『首个』口径不足以判定，须记 ambiguous"}}
 
 
 def decide(facts):
@@ -152,6 +191,12 @@ def decide(facts):
     if facts["first_run"]["status"] != "completed":
         return ("blocked", None,
                 "首个 run 未结束（status=%s）" % facts["first_run"]["status"])
+    tie = facts.get("tie_at_first") or {}
+    if tie and not tie.get("unique_earliest") and not tie.get("all_agree"):
+        # 并列且结论不同 → 『首个 run』这个口径本身不足以判定，不挑一条对自己有利的
+        return ("adjudicate", "ambiguous",
+                "C2 无法判定：%d 条 run 的 created_at 并列且结论不同 %s"
+                % (tie["count"], tie["conclusions"]))
     ok = facts.get("c2") and facts.get("c3")
     reason = "C2 首个 run conclusion=%s；C3 追加修复提交 %d 个" % (
         facts["first_run"]["conclusion"], len(facts.get("followup_commits") or []))
@@ -173,6 +218,7 @@ def adjudicate():
     out = {"claim_id": CLAIM_ID, "statement_fp": fp, "claim": claim,
            "adjudicated_after_seal": True,
            "protocol": PROTOCOL, "protocol_fp": protocol_fp(),
+           "protocol_amendments": PROTOCOL_REVISIONS,
            "facts": facts, "verdict": verdict, "verdict_reason": reason,
            "adjudicator": "GitHub Actions run conclusion（非我可控）"}
     path = os.path.join(OUT_DIR, "adjudication-%s.json" % CLAIM_ID)
