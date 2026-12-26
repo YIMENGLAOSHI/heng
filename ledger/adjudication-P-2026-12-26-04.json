@@ -1,0 +1,39 @@
+{
+  "claim_id": "P-2026-12-26-04",
+  "statement_fp": "6c8ad7f5d4d6efe03b669a4630b87205585dbb0f3f50b749422fe7a4090de72a",
+  "commit_vh": "6fbc490e54f6570794a18de4cab495c16bc86b701f00bc4f094b13cb7e1ef1c0",
+  "reveal_vh": "60126ab82df74af351adaf5793cad0aa58d91902c87601d2935bbc81c9c22f85",
+  "adjudicated_after_seal": true,
+  "protocol_source": "flow-topological-storage/experiments/C11_临界丢失率/METHOD.md",
+  "protocol_sealed_before_run": true,
+  "seal_anchor": "github:YIMENGLAOSHI/heng:24b48fb616c85f3101566537abd6923528fac481:ledger/blind.jsonl",
+  "verdict": "supported",
+  "verdict_reason": "预注册规定只用 n=20 裁决；实测 f*(4)=0.2 ∈ (0.14, 0.29)",
+  "headline": {
+    "n20_f_star": 0.2,
+    "n20_passing_f": [
+      0.05,
+      0.1,
+      0.15,
+      0.2
+    ],
+    "n20_tested_f": [
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3,
+      0.35
+    ]
+  },
+  "caveats": [
+    "n=16 的 f*(4)=0.3125 是**网格上界假象**：density=0.25 的 TRANS 从 f=0.0625 一路过到被测最大值 0.3125，根本没定位到交叉点。不得读成『扛住 31% 丢失』，只能说『在 0.3125 以内未观察到失效』。",
+    "f*(4) 随 n **非单调**：n=12 → 0.0833，n=16 → ≥0.3125（上界），n=20 → 0.2。说明当前口径下的『临界丢失率』对样本规模敏感，它还不是一个 n-无关的材料常数。",
+    "C1 有效簇守卫在本次数据里**从未触发**（所有格 effective_K==4）：分位码本在 40 个样本上总能切出 4 个非空簇。也就是说这条守卫是备而未用，不能声称它本轮防住了什么。",
+    "n=20 每格 total≈20（40 图中移除 k 个后仍参与判定的样本数见 cells 的 total 字段），Wilson 下界与点估计的差距不小；f=0.2 处 R=0.50 正好压线，靠的是 net=0.25 与wilson=0.352 > base=0.25 过关，属于**边界上的通过**，不是宽裕的通过。"
+  ],
+  "what_would_change_the_verdict": "若把裁决口径改成 n=12，f*=0.0833 < 0.14 → not_supported。口径在封存时就规定只用 n=20，因此不得因结果而换 n。",
+  "results_file": "flow-topological-storage/experiments/C11_临界丢失率/RESULTS.json",
+  "fts_head": "50eb59094b70b0c5e35df0720b5e4d7725d26805"
+}

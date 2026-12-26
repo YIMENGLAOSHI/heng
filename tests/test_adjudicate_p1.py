@@ -8,7 +8,9 @@
 import io
 import json
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -138,9 +140,30 @@ class TestDecideTable(unittest.TestCase):
 
 
 class TestRefusalWritesNothing(unittest.TestCase):
+    """注意：这些用例**只写临时目录**。
+
+    曾经踩过一次：ART 指向真实 `ledger/`，用例结束时 os.remove() 把
+    **已提交的**裁决件删掉，随后的 `git add -A` 把这个删除一起提交进仓库
+    （见 heng 24b48fb 的 diff）。测试写进生产目录 = 测试有权破坏产物，
+    所以 OUT_DIR 一律重定向到 tmp。
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="adjp1_")
+        self.real_out = A.OUT_DIR
+        A.OUT_DIR = self.tmp
+
+    def tearDown(self):
+        A.OUT_DIR = self.real_out
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    @property
+    def ART(self):
+        return os.path.join(self.tmp, "adjudication-P-2026-12-24-01.json")
+
     def _run(self, injected, keep=False):
-        if os.path.exists(ART):
-            os.remove(ART)
+        if os.path.exists(self.ART):
+            os.remove(self.ART)
         real_c, real_t, real_s = A.collect, A._token, A.sealed_fp
         A.collect = lambda tok: injected
         A._token = lambda: "x"
@@ -149,14 +172,14 @@ class TestRefusalWritesNothing(unittest.TestCase):
             code = A.adjudicate()
         finally:
             A.collect, A._token, A.sealed_fp = real_c, real_t, real_s
-        wrote = os.path.exists(ART)
+        wrote = os.path.exists(self.ART)
         data = None
         if wrote:
             if keep:
-                with open(ART, encoding="utf-8") as fh:
+                with open(self.ART, encoding="utf-8") as fh:
                     data = json.load(fh)
             else:
-                os.remove(ART)
+                os.remove(self.ART)
         return code, wrote, data
 
     def test_unmerged_exit3_no_artifact(self):
@@ -171,16 +194,18 @@ class TestRefusalWritesNothing(unittest.TestCase):
 
     def test_completed_writes_artifact_with_protocol_fp(self):
         code, _w, out = self._run(facts(), keep=True)
-        try:
-            self.assertEqual(0, code)
-            self.assertIsNotNone(out, "裁决文件不存在")
-            self.assertEqual(A.protocol_fp(), out["protocol_fp"],
-                             "产物里的口径指纹与代码不符（判据被改过）")
-            self.assertEqual("supported", out["verdict"])
-            self.assertTrue(out["adjudicated_after_seal"])
-        finally:
-            if os.path.exists(ART):
-                os.remove(ART)
+        self.assertEqual(0, code)
+        self.assertIsNotNone(out, "裁决文件不存在")
+        self.assertEqual(A.protocol_fp(), out["protocol_fp"],
+                         "产物里的口径指纹与代码不符（判据被改过）")
+        self.assertEqual("supported", out["verdict"])
+        self.assertTrue(out["adjudicated_after_seal"])
+
+    def test_repo_ledger_untouched_by_tests(self):
+        """回归锁：真实 ledger 里的裁决件不能被测试删掉。"""
+        real = os.path.join(ROOT, "ledger", "adjudication-P-2026-12-24-01.json")
+        self.assertTrue(os.path.isfile(real),
+                        "真实裁决件缺失——测试又写到生产目录了")
 
 
 if __name__ == "__main__":
