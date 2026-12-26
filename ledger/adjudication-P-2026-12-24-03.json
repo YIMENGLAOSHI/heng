@@ -1,0 +1,66 @@
+{
+  "claim_id": "P-2026-12-24-03",
+  "claim": "路线C 论文的可证伪预测成立：存在临界丢失率 f*(K)，且 f*(4) 落在开区间 (0.14, 0.29) 内。",
+  "statement_fp": "65414b792febef18e32b00fa692e7ef59693542502a4a92a5e8b04ae9b830091",
+  "sealed_in": "heng/ledger/blind.jsonl seq=3（commit）",
+  "adjudicated_after_seal": true,
+  "verdict": "NOT_ADJUDICABLE",
+  "verdict_reason": "预言点名的量 f*(K) 在 flow-topological-storage 的**既有**代码与文档里从未被定义：本轮新增的 C-11 文件除外，18 个既有 .py 与 25 个既有 .md 中对 f_star/f*/临界/critical/percolat 的检索**全部零命中**。文档里唯一相关文字是 docs/协议规范.md 的**适用域声称**（P2=单顶点丢失率≤14%、P1=丢失率≤33%），那是可声明的上界，不是『临界丢失率』这个估计量的定义（未指定 f 口径、图族、成功判据与定位方法）。缺定义即无可裁决对象。",
+  "why_not_guesstimated": "若此时随手挑一个估计器算出一个数再宣称『预测成立/不成立』，就是事后拟合——把封存时并不存在的口径冒充成封存时的口径。盲登记制度防的正是这件事。因此宁可留 NOT_ADJUDICABLE，也不硬判。",
+  "search_evidence": {
+    "fts_head": "346862d1a07797b84844d37bfbe29eb1b5e0ae6b",
+    "files_scanned": {
+      "py_preexisting": 18,
+      "md_preexisting": 25,
+      "py_hits_preexisting": [],
+      "md_hits_preexisting": [],
+      "excluded_as_post_seal": [
+        "experiments\\C11_临界丢失率\\fstar_sweep.py",
+        "experiments\\C11_临界丢失率\\METHOD.md"
+      ],
+      "note": "命中项全部来自本轮封存之后新建的 C-11 文件，故不能反过来说 P-03 有定义可依"
+    },
+    "terms": [
+      "f_star",
+      "f*",
+      "临界",
+      "critical",
+      "percolat"
+    ],
+    "py_hits": {
+      "f_star": [
+        "experiments\\C11_临界丢失率\\fstar_sweep.py"
+      ],
+      "f*": [
+        "experiments\\C11_临界丢失率\\fstar_sweep.py"
+      ],
+      "临界": [
+        "experiments\\C11_临界丢失率\\fstar_sweep.py"
+      ]
+    },
+    "md_hits": {
+      "f_star": [
+        "experiments\\C11_临界丢失率\\METHOD.md"
+      ],
+      "f*": [
+        "experiments\\C11_临界丢失率\\METHOD.md"
+      ],
+      "临界": [
+        "experiments\\C11_临界丢失率\\METHOD.md"
+      ],
+      "critical": [
+        "experiments\\C11_临界丢失率\\METHOD.md"
+      ],
+      "percolat": [
+        "experiments\\C11_临界丢失率\\METHOD.md"
+      ]
+    },
+    "protocol_text": "C-9）\n\n1. **编码不变量由谱矩改为 λ₂（主）/聚类系数（备）**，依据 C-9c 标准方法矩阵。\n2. **容量等级**：`P2` = 2 比特/单元，声明适用域「单顶点丢失率 ≤14%」；\n   `P1` = 1 比特/单元，适用域「丢失率 ≤33%」。超出适用域不得声明保持率。\n3. 回执继续强制 `effective_K / majority_baseline / net_gain`（C-009 纪律"
+  },
+  "follow_up": {
+    "replacement_claim": "P-2026-12-26-04",
+    "what_was_done": "先写 C-11 口径（flow-topological-storage/experiments/C11_临界丢失率/METHOD.md），封存新预言指纹，之后才运行扫描",
+    "note": "P-03 本身保持未裁决状态，不改写、不删除，也不追认成新口径的结果"
+  },
+  "criteria_alignment": "C-11 的合格判据不是新发明的：协议规范.md 第 3 条已写明回执继续强制 effective_K / majority_baseline / net_gain（C-009 纪律）。本轮只是把这套既有纪律用到『按 f 扫描定位临界点』这个新问题上。"
+}
